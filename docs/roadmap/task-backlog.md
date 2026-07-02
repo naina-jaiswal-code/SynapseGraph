@@ -40,11 +40,11 @@
 | SG-008 | Foundation | Documentation | Write Database Design | P0 | Architect | — | Completed | 5 | 5 |
 | SG-009 | Foundation | Documentation | Write API Design | P0 | Architect | — | Completed | 5 | 5 |
 | SG-010 | Foundation | Documentation | Write Frontend Design System | P0 | Architect | — | Completed | 3 | 3 |
-| SG-011 | Foundation | Documentation | Write Task Backlog & Milestones | P0 | Architect | — | In Progress | 2 | 1 |
-| SG-012 | Foundation | Documentation | Write Docker & Local Dev Setup | P1 | DevOps | — | Planned | 2 | — |
-| SG-013 | Foundation | Documentation | Write CI/CD Pipeline config | P1 | DevOps | — | Planned | 2 | — |
-| SG-014 | Foundation | Documentation | Write Coding Standards & Contrib Guide | P1 | Architect | — | Planned | 2 | — |
-| SG-015 | Foundation | Documentation | Write root README, CONTRIBUTING, LICENSE | P1 | Architect | — | Planned | 1 | — |
+| SG-011 | Foundation | Documentation | Write Task Backlog & Milestones | P0 | Architect | — | Completed | 2 | 2 |
+| SG-012 | Foundation | Documentation | Write Docker & Local Dev Setup | P1 | DevOps | — | Completed | 2 | 2 |
+| SG-013 | Foundation | Documentation | Write CI/CD Pipeline config | P1 | DevOps | — | Completed | 2 | 2 |
+| SG-014 | Foundation | Documentation | Write Coding Standards & Contrib Guide | P1 | Architect | — | Completed | 2 | 2 |
+| SG-015 | Foundation | Documentation | Write root README, CONTRIBUTING, LICENSE | P1 | Architect | — | Completed | 1 | 1 |
 
 ### M0-E2: Backend Scaffolding
 
@@ -271,6 +271,7 @@
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0.0 | 2026-07-02 | Initial task backlog created with Sprint 0-8 tasks |
+| 1.1.0 | 2026-07-02 | Sprint 0 complete: all 40 tasks (documentation + scaffolding) completed |
 
 ---
 
@@ -278,14 +279,14 @@
 
 | Sprint | Tasks | Total Est (hours) | Completed | In Progress | Planned |
 |--------|-------|--------------------|-----------|------------|---------|
-| Sprint 0 | 40 | 85 | 11 | 1 | 28 |
+| Sprint 0 | 40 | 85 | 40 | 0 | 0 |
 | Sprint 2 | 20 | 52 | 0 | 0 | 20 |
 | Sprint 3 | 20 | 54 | 0 | 0 | 20 |
 | Sprint 4 | 9 | 27 | 0 | 0 | 9 |
 | Sprint 5-6 | 25 | 80 | 0 | 0 | 25 |
 | Sprint 7 | 14 | 39 | 0 | 0 | 14 |
 | Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **11** | **1** | **121** |
+| **Total** | **133** | **356** | **40** | **0** | **93** |
 
 ---
 
