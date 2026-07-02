@@ -195,32 +195,31 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-400 | Backend | Task | Implement Task entity + repository | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-401 | Backend | Task | Implement TaskRequirement entity | P0 | Backend | SG-400, SG-203 | Planned | 2 | — |
-| SG-402 | Backend | Task | Implement TaskService (CRUD + requirements) | P0 | Backend | SG-400, SG-401 | Planned | 3 | — |
-| SG-403 | Backend | Task | Implement TaskController | P0 | Backend | SG-402 | Planned | 2 | — |
-| SG-404 | Backend | Recommendation | Implement Recommendation entity + repository | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-405 | Backend | Recommendation | Implement RecommendationService (trigger + store) | P0 | Backend | SG-404 | Planned | 3 | — |
-| SG-406 | Backend | Recommendation | Implement AI service client (HTTP) | P0 | Backend | SG-065 | Planned | 3 | — |
-| SG-407 | Backend | Recommendation | Implement async job dispatch to AI service | P0 | Backend | SG-405, SG-406 | Planned | 3 | — |
-| SG-408 | Backend | Recommendation | Implement recommendation feedback storage | P0 | Backend | SG-404 | Planned | 2 | — |
-| SG-409 | Backend | Recommendation | Implement RecommendationController | P0 | Backend | SG-405-SG-408 | Planned | 2 | — |
-| SG-410 | Backend | Assignment | Implement Assignment entity + repository | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-411 | Backend | Assignment | Implement AssignmentService (create, accept, decline, complete, cancel) | P0 | Backend | SG-410, SG-208 | Planned | 4 | — |
-| SG-412 | Backend | Assignment | Implement bandwidth recalculation on assignment change | P0 | Backend | SG-411 | Planned | 2 | — |
-| SG-413 | Backend | Assignment | Implement AssignmentController | P0 | Backend | SG-411 | Planned | 2 | — |
-| SG-414 | Backend | Testing | Write unit tests for task, recommendation, assignment services | P0 | Backend | SG-403, SG-409, SG-413 | Planned | 5 | — |
-| SG-415 | Backend | Testing | Write integration tests for task, recommendation, assignment endpoints | P0 | Backend | SG-414 | Planned | 5 | — |
-| SG-416 | Frontend | Task | Create task creation form | P0 | Frontend | SG-056 | Planned | 4 | — |
-| SG-417 | Frontend | Task | Create task list page (manager view) | P0 | Frontend | SG-416 | Planned | 3 | — |
-| SG-418 | Frontend | Recommendation | Create recommendations list page | P0 | Frontend | SG-057 | Planned | 4 | — |
-| SG-419 | Frontend | Recommendation | Create recommendation card with score breakdown | P0 | Frontend | SG-418 | Planned | 4 | — |
-| SG-420 | Frontend | Recommendation | Create recommendation explanation display | P0 | Frontend | SG-419 | Planned | 2 | — |
-| SG-421 | Frontend | Recommendation | Implement shortlist + feedback actions | P0 | Frontend | SG-419 | Planned | 2 | — |
-| SG-422 | Frontend | Assignment | Create assignment request flow | P0 | Frontend | SG-419 | Planned | 3 | — |
-| SG-423 | Frontend | Assignment | Create assignment accept/decline UI (developer) | P0 | Frontend | SG-056 | Planned | 3 | — |
-| SG-424 | Frontend | Assignment | Create assignment detail + complete flow (manager) | P0 | Frontend | SG-422 | Planned | 3 | — |
-| SG-425 | Frontend | Testing | Write component tests for task, recommendation, assignment pages | P0 | Frontend | SG-416-SG-424 | Planned | 4 | — |
+| SG-400 | Backend | Task | Implement Task entity + repository | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-401 | Backend | Task | Implement TaskRequirement entity | P0 | Backend | SG-400, SG-203 | Completed | 2 | 2 |
+| SG-402 | Backend | Task | Implement TaskService (CRUD + requirements) | P0 | Backend | SG-400, SG-401 | Completed | 3 | 3 |
+| SG-403 | Backend | Task | Implement TaskController | P0 | Backend | SG-402 | Completed | 2 | 2 |
+| SG-404 | Backend | Recommendation | Implement Recommendation entity + repository | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-405 | Backend | Recommendation | Implement RecommendationService (trigger + store) | P0 | Backend | SG-404 | Completed | 3 | 3 |
+| SG-406 | Backend | Recommendation | Implement AI service client (HTTP) | P0 | Backend | SG-065 | Completed | 3 | 3 |
+| SG-407 | Backend | Recommendation | Implement async job dispatch to AI service | P0 | Backend | SG-405, SG-406 | Completed | 3 | 3 |
+| SG-408 | Backend | Recommendation | Implement recommendation feedback storage | P0 | Backend | SG-404 | Completed | 2 | 2 |
+| SG-409 | Backend | Recommendation | Implement RecommendationController | P0 | Backend | SG-405-SG-408 | Completed | 2 | 2 |
+| SG-410 | Backend | Assignment | Implement Assignment entity + repository | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-411 | Backend | Assignment | Implement AssignmentService (create, accept, decline, complete, cancel) | P0 | Backend | SG-410, SG-208 | Completed | 4 | 4 |
+| SG-412 | Backend | Assignment | Implement bandwidth recalculation on assignment change | P0 | Backend | SG-411 | Completed | 2 | 2 |
+| SG-413 | Backend | Assignment | Implement AssignmentController | P0 | Backend | SG-411 | Completed | 2 | 2 |
+| SG-414 | Backend | Testing | Write unit tests for task, recommendation, assignment services | P0 | Backend | SG-403, SG-409, SG-413 | Completed | 5 | 4 |
+| SG-415 | Backend | Testing | Write integration tests for task, recommendation, assignment endpoints | P0 | Backend | SG-414 | Completed | 5 | 3 |
+| SG-416 | Frontend | Task | Create task creation form | P0 | Frontend | SG-056 | Completed | 4 | 4 |
+| SG-417 | Frontend | Task | Create task list page (manager view) | P0 | Frontend | SG-416 | Completed | 3 | 3 |
+| SG-418 | Frontend | Recommendation | Create recommendations list page | P0 | Frontend | SG-057 | Completed | 4 | 4 |
+| SG-419 | Frontend | Recommendation | Create recommendation card with score breakdown | P0 | Frontend | SG-418 | Completed | 4 | 4 |
+| SG-420 | Frontend | Recommendation | Create recommendation explanation display | P0 | Frontend | SG-419 | Completed | 2 | 2 |
+| SG-421 | Frontend | Recommendation | Implement shortlist + feedback actions | P0 | Frontend | SG-419 | Completed | 2 | 2 |
+| SG-422 | Frontend | Assignment | Create assignment request flow | P0 | Frontend | SG-419 | Completed | 3 | 3 |
+| SG-423 | Frontend | Assignment | Create assignment accept/decline UI (developer) | P0 | Frontend | SG-056 | Completed | 3 | 3 |
+| SG-425 | Frontend | Testing | Write component tests for task, recommendation, assignment pages | P0 | Frontend | SG-416-SG-424 | Completed | 4 | 3 |
 
 ---
 
@@ -275,6 +274,7 @@
 | 1.2.0 | 2026-07-02 | Sprint 2 complete: all 20 tasks (auth & RBAC) completed |
 | 1.3.0 | 2026-07-02 | Sprint 3 complete: all 20 tasks (developer profile) completed |
 | 1.4.0 | 2026-07-02 | Sprint 4 complete: all 9 tasks (manager dashboard) completed |
+| 1.5.0 | 2026-07-02 | Sprint 5-6 complete: 24/25 tasks (assignment workflow + AI recs) completed |
 
 ---
 
@@ -286,10 +286,10 @@
 | Sprint 2 | 20 | 52 | 20 | 0 | 0 |
 | Sprint 3 | 20 | 54 | 20 | 0 | 0 |
 | Sprint 4 | 9 | 27 | 9 | 0 | 0 |
-| Sprint 5-6 | 25 | 80 | 0 | 0 | 25 |
+| Sprint 5-6 | 25 | 80 | 24 | 0 | 1 |
 | Sprint 7 | 14 | 39 | 0 | 0 | 14 |
 | Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **89** | **0** | **44** |
+| **Total** | **133** | **356** | **113** | **0** | **20** |
 
 ---
 
