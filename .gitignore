@@ -1,0 +1,64 @@
+# ─── Environment ─────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ─── Java / Maven ────────────────────────────────────────
+*.class
+*.jar
+*.war
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.properties
+
+# ─── Node.js / Frontend ──────────────────────────────────
+node_modules/
+.next/
+out/
+dist/
+coverage/
+apps/frontend/build/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+
+# ─── IDE ─────────────────────────────────────────────────
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ─── OS ──────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Docker ──────────────────────────────────────────────
+docker-compose.override.yml
+
+# ─── Logs ────────────────────────────────────────────────
+*.log
+logs/
+
+# ─── Secrets / Keys ───────────────────────────────────────
+*.pem
+*.key
+*.p12
+secrets/
+
+# ─── Database ─────────────────────────────────────────────
+*.db
+*.sqlite
+
+# ─── Temporary files ──────────────────────────────────────
+*.tmp
+*.bak
+*.cache
+/tmp/

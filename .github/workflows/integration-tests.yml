@@ -1,0 +1,35 @@
+name: Integration Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  integration:
+    name: Docker Compose Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env
+        run: cp .env.example .env
+      - name: Build and start services
+        run: docker compose up -d --build
+      - name: Wait for backend health
+        run: |
+          timeout 120 bash -c 'while ! curl -sf http://localhost:8080/actuator/health; do sleep 2; done'
+      - name: Wait for AI service health
+        run: |
+          timeout 60 bash -c 'while ! curl -sf http://localhost:8000/actuator/health; do sleep 2; done'
+      - name: Run API smoke tests
+        run: |
+          curl -sf http://localhost:8080/actuator/health | grep -q "UP"
+          echo "Backend health check passed"
+      - name: View logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
