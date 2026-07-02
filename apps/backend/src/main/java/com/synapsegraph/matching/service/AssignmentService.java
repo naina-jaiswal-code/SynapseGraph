@@ -14,10 +14,13 @@ import com.synapsegraph.matching.dto.AssignmentResponse;
 import com.synapsegraph.matching.repository.AssignmentRepository;
 import com.synapsegraph.matching.repository.RecommendationRepository;
 import com.synapsegraph.matching.repository.TaskRepository;
+import com.synapsegraph.notification.domain.NotificationType;
+import com.synapsegraph.notification.service.NotificationService;
 import com.synapsegraph.profile.repository.BandwidthRepository;
 import com.synapsegraph.profile.repository.ProfileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,7 @@ public class AssignmentService {
     private final ProfileRepository profileRepository;
     private final RecommendationRepository recommendationRepository;
     private final TaskService taskService;
+    private final NotificationService notificationService;
 
     public AssignmentService(AssignmentRepository assignmentRepository,
                              TaskRepository taskRepository,
@@ -52,7 +56,8 @@ public class AssignmentService {
                              BandwidthRepository bandwidthRepository,
                              ProfileRepository profileRepository,
                              RecommendationRepository recommendationRepository,
-                             TaskService taskService) {
+                             TaskService taskService,
+                             @Lazy NotificationService notificationService) {
         this.assignmentRepository = assignmentRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
@@ -60,6 +65,7 @@ public class AssignmentService {
         this.profileRepository = profileRepository;
         this.recommendationRepository = recommendationRepository;
         this.taskService = taskService;
+        this.notificationService = notificationService;
     }
 
     public AssignmentResponse createAssignment(UUID taskId, UUID managerId, AssignmentRequest request) {
@@ -86,6 +92,16 @@ public class AssignmentService {
         assignment = assignmentRepository.save(assignment);
         log.info("Assignment {} created for task {} to developer {}",
                 assignment.getId(), taskId, request.developerId());
+        try {
+            notificationService.createNotification(
+                    request.developerId(),
+                    NotificationType.ASSIGNMENT_REQUEST,
+                    "New assignment request",
+                    "You have been assigned to '" + task.getTitle() + "'",
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send assignment request notification: {}", e.getMessage());
+        }
         return toSingleResponse(assignment);
     }
 
@@ -100,6 +116,22 @@ public class AssignmentService {
         assignment.setStatus(AssignmentStatus.ACCEPTED);
         assignment.setAcceptedAt(Instant.now());
         assignmentRepository.save(assignment);
+
+        try {
+            User developer = userRepository.findById(developerId).orElse(null);
+            String developerName = developer != null
+                    ? (developer.getFirstName() + " " + developer.getLastName()).trim()
+                    : "Developer";
+            notificationService.createNotification(
+                    assignment.getTask().getCreatedBy(),
+                    NotificationType.ASSIGNMENT_ACCEPTED,
+                    "Assignment accepted",
+                    developerName + " accepted assignment for '"
+                            + assignment.getTask().getTitle() + "'",
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send assignment accepted notification: {}", e.getMessage());
+        }
 
         taskService.assignTask(assignment.getTask().getId(), developerId);
         recalculateBandwidth(developerId);
@@ -119,6 +151,20 @@ public class AssignmentService {
         assignment.setDeclineReason(reason);
         assignment.setDeclinedAt(Instant.now());
         assignmentRepository.save(assignment);
+        try {
+            User developer = userRepository.findById(developerId).orElse(null);
+            String developerName = developer != null
+                    ? (developer.getFirstName() + " " + developer.getLastName()).trim()
+                    : "Developer";
+            notificationService.createNotification(
+                    assignment.getManagerId(),
+                    NotificationType.ASSIGNMENT_DECLINED,
+                    "Assignment declined",
+                    developerName + " declined: " + (reason != null ? reason : "No reason provided"),
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send assignment declined notification: {}", e.getMessage());
+        }
         log.info("Assignment {} declined by developer {}", assignmentId, developerId);
         return toSingleResponse(assignment);
     }
@@ -141,6 +187,18 @@ public class AssignmentService {
         assignment.setPerformanceRating(performanceRating);
         assignmentRepository.save(assignment);
 
+        try {
+            notificationService.createNotification(
+                    assignment.getDeveloperId(),
+                    NotificationType.ASSIGNMENT_COMPLETED,
+                    "Assignment completed",
+                    "Your assignment for '" + assignment.getTask().getTitle()
+                            + "' has been marked complete",
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send assignment completed notification: {}", e.getMessage());
+        }
+
         Task task = assignment.getTask();
         task.setStatus(TaskStatus.COMPLETED);
         taskRepository.save(task);
@@ -158,6 +216,18 @@ public class AssignmentService {
         assignment.setStatus(AssignmentStatus.CANCELLED);
         assignment.setCancelledAt(Instant.now());
         assignmentRepository.save(assignment);
+
+        try {
+            notificationService.createNotification(
+                    assignment.getDeveloperId(),
+                    NotificationType.ASSIGNMENT_CANCELLED,
+                    "Assignment cancelled",
+                    "Your assignment for '" + assignment.getTask().getTitle()
+                            + "' has been cancelled",
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send assignment cancelled notification: {}", e.getMessage());
+        }
 
         Task task = assignment.getTask();
         List<Assignment> taskAssignments = assignmentRepository.findByTaskId(task.getId());

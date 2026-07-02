@@ -17,10 +17,19 @@ spring:
     username: sa
     password:
 
-  data:
-    redis:
-      host: localhost
-      port: 6379
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: test-client-id
+            client-secret: test-client-secret
 
 jwt:
   access-secret: test-access-secret-min-48-chars-please-xxxxx-xxxxx
@@ -31,3 +40,7 @@ jwt:
 app:
   cors:
     allowed-origins: http://localhost:3000
+
+ai:
+  service:
+    url: http://localhost:8000

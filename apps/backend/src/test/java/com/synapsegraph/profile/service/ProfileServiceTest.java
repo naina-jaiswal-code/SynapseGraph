@@ -18,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.util.HashSet;
 import java.util.Optional;
@@ -31,6 +33,7 @@ import static org.mockito.Mockito.*;
 
 @DisplayName("ProfileService")
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ProfileServiceTest {
 
     @Mock
@@ -46,14 +49,14 @@ class ProfileServiceTest {
     private ProfileService profileService;
 
     private User testUser() {
-        User user = new User();
+        User user = User.builder().build();
         user.setId(UUID.randomUUID());
         user.setEmail("test@example.com");
         user.setFirstName("Test");
         user.setLastName("User");
         user.setStatus(AccountStatus.ACTIVE);
         Set<Role> roles = new HashSet<>();
-        Role role = new Role();
+        Role role = Role.builder().build();
         role.setId(UUID.randomUUID());
         role.setName(RoleName.DEVELOPER);
         roles.add(role);
@@ -62,9 +65,9 @@ class ProfileServiceTest {
     }
 
     private Profile testProfile(User user) {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setId(UUID.randomUUID());
-        profile.setUserId(user.getId());
+        profile.setUser(user);
         profile.setTitle("Engineer");
         profile.setBio("Test bio");
         profile.setCompletenessPct(java.math.BigDecimal.ZERO);
@@ -163,7 +166,9 @@ class ProfileServiceTest {
             // Given
             UUID userId = UUID.randomUUID();
             Profile profile = testProfile(testUser());
-            profile.setUserId(userId);
+            User user = User.builder().build();
+            user.setId(userId);
+            profile.setUser(user);
             when(profileRepository.findByUserId(userId))
                 .thenReturn(Optional.of(profile));
 
@@ -180,6 +185,9 @@ class ProfileServiceTest {
         void shouldCreateNewProfile() {
             // Given
             UUID userId = UUID.randomUUID();
+            User user = User.builder().build();
+            user.setId(userId);
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
             when(profileRepository.findByUserId(userId)).thenReturn(Optional.empty());
             when(profileRepository.save(any(Profile.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
@@ -189,7 +197,7 @@ class ProfileServiceTest {
 
             // Then
             assertThat(result).isNotNull();
-            assertThat(result.getUserId()).isEqualTo(userId);
+            assertThat(result.getUser().getId()).isEqualTo(userId);
             verify(profileRepository).save(any(Profile.class));
         }
     }

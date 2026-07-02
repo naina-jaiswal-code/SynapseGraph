@@ -56,14 +56,14 @@ class AuthServiceTest {
     private AuthService authService;
 
     private Role developerRole() {
-        Role role = new Role();
+        Role role = Role.builder().build();
         role.setId(UUID.randomUUID());
         role.setName(RoleName.DEVELOPER);
         return role;
     }
 
     private User activeUser(String email, String passwordHash) {
-        User user = new User();
+        User user = User.builder().build();
         user.setId(UUID.randomUUID());
         user.setEmail(email);
         user.setPasswordHash(passwordHash);
@@ -227,10 +227,11 @@ class AuthServiceTest {
         @DisplayName("should verify email when token is valid")
         void shouldVerifyWhenTokenValid() {
             // Given
-            String token = UUID.randomUUID().toString();
+            UUID tokenUuid = UUID.randomUUID();
+            String token = tokenUuid.toString();
             User user = activeUser("user@example.com", "hash");
             user.setStatus(AccountStatus.PENDING_VERIFICATION);
-            user.setEmailVerificationToken(token);
+            user.setEmailVerificationToken(tokenUuid);
             user.setEmailVerificationExpiresAt(Instant.now().plusSeconds(3600));
 
             when(userRepository.findByEmailVerificationToken(token))
@@ -264,10 +265,11 @@ class AuthServiceTest {
         @DisplayName("should throw TOKEN_EXPIRED when token is expired")
         void shouldThrowWhenTokenExpired() {
             // Given
-            String token = UUID.randomUUID().toString();
+            UUID tokenUuid = UUID.randomUUID();
+            String token = tokenUuid.toString();
             User user = activeUser("user@example.com", "hash");
             user.setStatus(AccountStatus.PENDING_VERIFICATION);
-            user.setEmailVerificationToken(token);
+            user.setEmailVerificationToken(tokenUuid);
             user.setEmailVerificationExpiresAt(Instant.now().minusSeconds(60));
 
             when(userRepository.findByEmailVerificationToken(token))

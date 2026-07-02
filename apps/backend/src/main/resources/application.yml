@@ -29,6 +29,19 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
 
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            scope:
+              - openid
+              - profile
+              - email
+            redirect-uri: "{baseUrl}/api/v1/auth/oauth2/callback/google"
+
 jwt:
   access-secret: ${JWT_ACCESS_SECRET:change-me-access-secret-min-48-chars-please-xxxxx}
   refresh-secret: ${JWT_REFRESH_SECRET:change-me-refresh-secret-min-48-chars-please-xxx}
@@ -53,6 +66,13 @@ management:
 app:
   cors:
     allowed-origins: http://localhost:3000
+
+integration:
+  github:
+    client-id: ${GITHUB_CLIENT_ID:}
+    client-secret: ${GITHUB_CLIENT_SECRET:}
+  jira:
+    api-version: 3
 
 logging:
   pattern:

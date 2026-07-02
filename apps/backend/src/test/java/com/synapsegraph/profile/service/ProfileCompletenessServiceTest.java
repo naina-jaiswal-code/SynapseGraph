@@ -17,7 +17,7 @@ class ProfileCompletenessServiceTest {
     @Test
     @DisplayName("should return 0 when profile is completely empty")
     void shouldReturn0WhenEmpty() {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setDeveloperSkills(new HashSet<>());
         profile.setDeveloperInterests(new HashSet<>());
         profile.setProjects(new HashSet<>());
@@ -31,7 +31,7 @@ class ProfileCompletenessServiceTest {
     @Test
     @DisplayName("should return 100 when all fields are present")
     void shouldReturn100WhenComplete() {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setBio("Experienced engineer");
         profile.setDeveloperSkills(new HashSet<>());
         profile.getDeveloperSkills().add(null); // non-empty
@@ -50,7 +50,7 @@ class ProfileCompletenessServiceTest {
     @Test
     @DisplayName("should return 15 when only bio is present")
     void shouldReturn15WhenOnlyBio() {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setBio("Bio text");
         profile.setDeveloperSkills(new HashSet<>());
         profile.setDeveloperInterests(new HashSet<>());
@@ -65,7 +65,7 @@ class ProfileCompletenessServiceTest {
     @Test
     @DisplayName("should return 40 when bio and skills are present")
     void shouldReturn40WhenBioAndSkills() {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setBio("Bio");
         profile.setDeveloperSkills(new HashSet<>());
         profile.getDeveloperSkills().add(null);
@@ -81,7 +81,7 @@ class ProfileCompletenessServiceTest {
     @Test
     @DisplayName("should return 50 when bio, skills, and bandwidth present")
     void shouldReturn50WhenBioSkillsBandwidth() {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setBio("Bio");
         profile.setDeveloperSkills(new HashSet<>());
         profile.getDeveloperSkills().add(null);

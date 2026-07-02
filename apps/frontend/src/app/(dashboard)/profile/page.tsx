@@ -19,8 +19,8 @@ import {
   Briefcase,
   Target,
   Calendar,
-  Github,
-  Linkedin,
+  Code,
+  Link2,
   AlertCircle,
 } from 'lucide-react'
 
@@ -112,7 +112,7 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 hover:text-foreground"
                   >
-                    <Github className="h-4 w-4" />
+                    <Code className="h-4 w-4" />
                     {profile.githubUsername}
                   </a>
                 )}
@@ -123,7 +123,7 @@ export default function ProfilePage() {
                     rel="noopener noreferrer"
                     className="flex items-center gap-1 hover:text-foreground"
                   >
-                    <Linkedin className="h-4 w-4" />
+                    <Link2 className="h-4 w-4" />
                     LinkedIn
                   </a>
                 )}
@@ -248,7 +248,7 @@ export default function ProfilePage() {
           </Button>
         </CardHeader>
         <CardContent>
-          {profile.careerGoals && profile.careerGoals.length > 0 ? (
+          {profile.careerGoal ? (
             <div className="space-y-2">
               {profile.careerGoal?.targetRole && (
                 <p className="text-sm">

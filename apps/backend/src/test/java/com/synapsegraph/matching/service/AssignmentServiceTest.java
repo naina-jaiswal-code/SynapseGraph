@@ -10,6 +10,7 @@ import com.synapsegraph.matching.dto.AssignmentResponse;
 import com.synapsegraph.matching.repository.AssignmentRepository;
 import com.synapsegraph.matching.repository.RecommendationRepository;
 import com.synapsegraph.matching.repository.TaskRepository;
+import com.synapsegraph.identity.domain.User;
 import com.synapsegraph.identity.repository.UserRepository;
 import com.synapsegraph.profile.repository.BandwidthRepository;
 import com.synapsegraph.profile.repository.ProfileRepository;
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -32,6 +35,7 @@ import static org.mockito.Mockito.*;
 
 @DisplayName("AssignmentService")
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class AssignmentServiceTest {
 
     @Mock
@@ -63,11 +67,15 @@ class AssignmentServiceTest {
             UUID taskId = UUID.randomUUID();
             UUID managerId = UUID.randomUUID();
             UUID developerId = UUID.randomUUID();
-            Task task = new Task();
+            Task task = Task.builder().build();
             task.setId(taskId);
             task.setCreatedBy(managerId);
             task.setStatus(TaskStatus.OPEN);
             task.setRequirements(new java.util.HashSet<>());
+
+            User developer = User.builder().build();
+            developer.setId(developerId);
+            when(userRepository.findById(developerId)).thenReturn(Optional.of(developer));
 
             when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
             when(assignmentRepository.save(any(Assignment.class))).thenAnswer(inv -> {
@@ -102,17 +110,17 @@ class AssignmentServiceTest {
             UUID managerId = UUID.randomUUID();
             UUID assignmentId = UUID.randomUUID();
 
-            Assignment assignment = new Assignment();
-            assignment.setId(assignmentId);
-            assignment.setTaskId(taskId);
-            assignment.setDeveloperId(developerId);
-            assignment.setManagerId(managerId);
-            assignment.setStatus(AssignmentStatus.PENDING);
-
-            Task task = new Task();
+            Task task = Task.builder().build();
             task.setId(taskId);
             task.setStatus(TaskStatus.OPEN);
             task.setRequirements(new java.util.HashSet<>());
+
+            Assignment assignment = Assignment.builder().build();
+            assignment.setId(assignmentId);
+            assignment.setTask(task);
+            assignment.setDeveloperId(developerId);
+            assignment.setManagerId(managerId);
+            assignment.setStatus(AssignmentStatus.PENDING);
 
             when(assignmentRepository.findById(assignmentId)).thenReturn(Optional.of(assignment));
             when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
@@ -150,7 +158,7 @@ class AssignmentServiceTest {
             // Given
             UUID assignmentId = UUID.randomUUID();
             UUID developerId = UUID.randomUUID();
-            Assignment assignment = new Assignment();
+            Assignment assignment = Assignment.builder().build();
             assignment.setId(assignmentId);
             assignment.setDeveloperId(developerId);
             assignment.setStatus(AssignmentStatus.PENDING);

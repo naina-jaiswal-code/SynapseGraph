@@ -14,6 +14,10 @@ import com.synapsegraph.profile.repository.ProfileRepository;
 import com.synapsegraph.analytics.dto.TeamAnalyticsResponse;
 import com.synapsegraph.analytics.dto.SkillDistributionItem;
 import com.synapsegraph.analytics.dto.WorkloadItem;
+import com.synapsegraph.matching.repository.AssignmentRepository;
+import com.synapsegraph.matching.repository.RecommendationFeedbackRepository;
+import com.synapsegraph.matching.repository.RecommendationRepository;
+import com.synapsegraph.matching.repository.TaskRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.data.domain.PageImpl;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
@@ -35,6 +42,7 @@ import static org.mockito.Mockito.when;
 
 @DisplayName("TeamAnalyticsService")
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class TeamAnalyticsServiceTest {
 
     @Mock
@@ -43,18 +51,26 @@ class TeamAnalyticsServiceTest {
     private ProfileRepository profileRepository;
     @Mock
     private BandwidthRepository bandwidthRepository;
+    @Mock
+    private TaskRepository taskRepository;
+    @Mock
+    private AssignmentRepository assignmentRepository;
+    @Mock
+    private RecommendationRepository recommendationRepository;
+    @Mock
+    private RecommendationFeedbackRepository recommendationFeedbackRepository;
 
     @InjectMocks
     private TeamAnalyticsService teamAnalyticsService;
 
     private User developerUser(String firstName, String lastName) {
-        User user = new User();
+        User user = User.builder().build();
         user.setId(UUID.randomUUID());
         user.setEmail(firstName.toLowerCase() + "@example.com");
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.setStatus(AccountStatus.ACTIVE);
-        Role devRole = new Role();
+        Role devRole = Role.builder().build();
         devRole.setId(UUID.randomUUID());
         devRole.setName(RoleName.DEVELOPER);
         Set<Role> roles = new HashSet<>();
@@ -64,9 +80,8 @@ class TeamAnalyticsServiceTest {
     }
 
     private Profile profileFor(User user, String title, double completeness) {
-        Profile profile = new Profile();
+        Profile profile = Profile.builder().build();
         profile.setId(UUID.randomUUID());
-        profile.setUserId(user.getId());
         profile.setUser(user);
         profile.setTitle(title);
         profile.setBio("Bio for " + user.getFirstName());
@@ -80,7 +95,7 @@ class TeamAnalyticsServiceTest {
     }
 
     private DeveloperSkill devSkill(Profile profile, Skill skill, ProficiencyLevel proficiency) {
-        DeveloperSkill ds = new DeveloperSkill();
+        DeveloperSkill ds = DeveloperSkill.builder().build();
         ds.setId(UUID.randomUUID());
         ds.setProfile(profile);
         ds.setSkill(skill);
@@ -101,12 +116,12 @@ class TeamAnalyticsServiceTest {
             Profile profile1 = profileFor(dev1, "Senior Engineer", 80.0);
             Profile profile2 = profileFor(dev2, "Junior Engineer", 50.0);
 
-            com.synapsegraph.profile.domain.Bandwidth bw1 = new com.synapsegraph.profile.domain.Bandwidth();
+            com.synapsegraph.profile.domain.Bandwidth bw1 = com.synapsegraph.profile.domain.Bandwidth.builder().build();
             bw1.setId(UUID.randomUUID());
             bw1.setProfile(profile1);
             bw1.setCurrentPct(BigDecimal.valueOf(60.0));
 
-            com.synapsegraph.profile.domain.Bandwidth bw2 = new com.synapsegraph.profile.domain.Bandwidth();
+            com.synapsegraph.profile.domain.Bandwidth bw2 = com.synapsegraph.profile.domain.Bandwidth.builder().build();
             bw2.setId(UUID.randomUUID());
             bw2.setProfile(profile2);
             bw2.setCurrentPct(BigDecimal.valueOf(100.0));
@@ -121,6 +136,10 @@ class TeamAnalyticsServiceTest {
                 .thenReturn(Optional.of(bw1));
             when(bandwidthRepository.findByProfileId(profile2.getId()))
                 .thenReturn(Optional.of(bw2));
+            when(taskRepository.findByCreatedBy(any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+            when(assignmentRepository.findByManagerId(any()))
+                .thenReturn(List.of());
 
             // When
             TeamAnalyticsResponse response = teamAnalyticsService.getTeamAnalytics(UUID.randomUUID());
@@ -145,6 +164,10 @@ class TeamAnalyticsServiceTest {
                 .thenReturn(Optional.empty());
             when(bandwidthRepository.findByProfileId(any()))
                 .thenReturn(Optional.empty());
+            when(taskRepository.findByCreatedBy(any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+            when(assignmentRepository.findByManagerId(any()))
+                .thenReturn(List.of());
 
             // When
             TeamAnalyticsResponse response = teamAnalyticsService.getTeamAnalytics(UUID.randomUUID());
@@ -171,15 +194,15 @@ class TeamAnalyticsServiceTest {
             Profile p2 = profileFor(dev2, "Engineer", 80.0);
             Profile p3 = profileFor(dev3, "Engineer", 80.0);
 
-            com.synapsegraph.profile.domain.Bandwidth bw1 = new com.synapsegraph.profile.domain.Bandwidth();
+            com.synapsegraph.profile.domain.Bandwidth bw1 = com.synapsegraph.profile.domain.Bandwidth.builder().build();
             bw1.setProfile(p1);
             bw1.setCurrentPct(BigDecimal.valueOf(10.0));
 
-            com.synapsegraph.profile.domain.Bandwidth bw2 = new com.synapsegraph.profile.domain.Bandwidth();
+            com.synapsegraph.profile.domain.Bandwidth bw2 = com.synapsegraph.profile.domain.Bandwidth.builder().build();
             bw2.setProfile(p2);
             bw2.setCurrentPct(BigDecimal.valueOf(50.0));
 
-            com.synapsegraph.profile.domain.Bandwidth bw3 = new com.synapsegraph.profile.domain.Bandwidth();
+            com.synapsegraph.profile.domain.Bandwidth bw3 = com.synapsegraph.profile.domain.Bandwidth.builder().build();
             bw3.setProfile(p3);
             bw3.setCurrentPct(BigDecimal.valueOf(100.0));
 
@@ -197,6 +220,8 @@ class TeamAnalyticsServiceTest {
                 .thenReturn(Optional.of(bw2));
             when(bandwidthRepository.findByProfileId(p3.getId()))
                 .thenReturn(Optional.of(bw3));
+            when(assignmentRepository.findByDeveloperId(any()))
+                .thenReturn(List.of());
 
             // When
             List<WorkloadItem> result = teamAnalyticsService.getWorkloadDistribution(UUID.randomUUID());
@@ -225,12 +250,12 @@ class TeamAnalyticsServiceTest {
             Profile p1 = profileFor(dev1, "Engineer", 80.0);
             Profile p2 = profileFor(dev2, "Engineer", 80.0);
 
-            Skill javaSkill = new Skill();
+            Skill javaSkill = Skill.builder().build();
             javaSkill.setId(UUID.randomUUID());
             javaSkill.setName("Java");
             javaSkill.setCategory("Backend");
 
-            Skill pythonSkill = new Skill();
+            Skill pythonSkill = Skill.builder().build();
             pythonSkill.setId(UUID.randomUUID());
             pythonSkill.setName("Python");
             pythonSkill.setCategory("Backend");

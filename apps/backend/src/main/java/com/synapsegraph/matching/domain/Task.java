@@ -76,6 +76,12 @@ public class Task {
     @Column(name = "assigned_to")
     private UUID assignedTo;
 
+    @Column(name = "external_ref", length = 200)
+    private String externalRef;
+
+    @Column(name = "external_source", length = 50)
+    private String externalSource;
+
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "task_id")
     @Builder.Default

@@ -1,7 +1,7 @@
 'use client'
 
-import { Bell } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { NotificationBell } from '@/components/notification/NotificationBell'
 
 export function Header() {
   return (
@@ -9,14 +9,7 @@ export function Header() {
       <div className="flex-1" />
 
       <div className="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />
-        </button>
+        <NotificationBell />
 
         <Avatar className="h-9 w-9 border border-border">
           <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">

@@ -93,6 +93,11 @@ export enum ConfidenceLevel {
 export enum RecommendationStatus {
   PENDING = 'PENDING',
   GENERATED = 'GENERATED',
+  SHORTLISTED = 'SHORTLISTED',
+  ACCEPTED = 'ACCEPTED',
+  REJECTED = 'REJECTED',
+  OVERRIDDEN = 'OVERRIDDEN',
+  EXPIRED = 'EXPIRED',
   PROCESSING = 'PROCESSING',
   FAILED = 'FAILED',
 }
@@ -139,8 +144,9 @@ export interface Skill {
   id: string
   skillId: string
   skillName: string
+  category: string | null
   proficiency: ProficiencyLevel
-  yearsExperience: number
+  yearsExperience: number | null
   lastUsedAt: string | null
 }
 
@@ -155,19 +161,28 @@ export interface Interest {
   name: string
 }
 
+export interface Interest {
+  id: string
+  name: string
+}
+
 export interface Project {
   id: string
   name: string
-  description: string
-  url: string | null
+  description: string | null
+  role: string | null
   startDate: string | null
   endDate: string | null
+  outcome: string | null
+  technologies: string[]
 }
 
 export interface CareerGoal {
   id: string
-  goal: string
-  targetDate: string | null
+  targetRole: string | null
+  desiredSkills: string[] | null
+  growthAreas: string[] | null
+  notes: string | null
 }
 
 export interface AvailabilityWindow {
@@ -183,14 +198,25 @@ export interface Profile {
   lastName: string
   title: string | null
   bio: string | null
-  skills: Skill[]
-  interests: Interest[]
-  projects: Project[]
-  careerGoals: CareerGoal[]
-  bandwidthPct: number
+  location: string | null
+  timezone: string | null
+  avatarUrl: string | null
+  linkedinUrl: string | null
+  githubUsername: string | null
   completenessPct: number
-  availability: Availability
+  skills: Skill[]
+  interests: string[]
+  projects: Project[]
+  careerGoal: CareerGoal | null
+  bandwidth: BandwidthInfo | null
   availabilityWindows: AvailabilityWindow[]
+}
+
+export interface BandwidthInfo {
+  id: string
+  currentPct: number
+  autoCalculated: boolean
+  manuallyOverridden: boolean
 }
 
 export interface TaskRequirement {
@@ -233,11 +259,11 @@ export interface Recommendation {
   developerName: string
   developerTitle: string
   compositeScore: number
-  confidence: ConfidenceLevel
+  confidence: string
   dimensionScores: DimensionScores
   explanation: string
   potentialConcerns: string | null
-  status: RecommendationStatus
+  status: string
   shortlisted: boolean
   generatedAt: string
 }
@@ -259,7 +285,12 @@ export interface Assignment {
   status: AssignmentStatus
   allocationPct: number
   message: string | null
+  declineReason: string | null
+  outcomeSummary: string | null
+  performanceRating: number | null
   assignedAt: string
+  acceptedAt: string | null
+  completedAt: string | null
 }
 
 export type NotificationType =

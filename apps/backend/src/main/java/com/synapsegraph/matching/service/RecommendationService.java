@@ -21,6 +21,8 @@ import com.synapsegraph.matching.repository.RecommendationDimensionScoreReposito
 import com.synapsegraph.matching.repository.RecommendationFeedbackRepository;
 import com.synapsegraph.matching.repository.RecommendationRepository;
 import com.synapsegraph.matching.repository.TaskRepository;
+import com.synapsegraph.notification.domain.NotificationType;
+import com.synapsegraph.notification.service.NotificationService;
 import com.synapsegraph.profile.domain.Profile;
 import com.synapsegraph.profile.repository.ProfileRepository;
 import org.slf4j.Logger;
@@ -58,6 +60,7 @@ public class RecommendationService {
     private final ProfileRepository profileRepository;
     private final ObjectMapper objectMapper;
     private final RecommendationService self;
+    private final NotificationService notificationService;
 
     private final Map<UUID, Instant> lastGenerationTime = new ConcurrentHashMap<>();
 
@@ -69,7 +72,8 @@ public class RecommendationService {
                                  UserRepository userRepository,
                                  ProfileRepository profileRepository,
                                  ObjectMapper objectMapper,
-                                 @Lazy RecommendationService self) {
+                                 @Lazy RecommendationService self,
+                                 @Lazy NotificationService notificationService) {
         this.recommendationRepository = recommendationRepository;
         this.dimensionScoreRepository = dimensionScoreRepository;
         this.feedbackRepository = feedbackRepository;
@@ -79,6 +83,7 @@ public class RecommendationService {
         this.profileRepository = profileRepository;
         this.objectMapper = objectMapper;
         this.self = self;
+        this.notificationService = notificationService;
     }
 
     public void triggerRecommendations(UUID taskId) {
@@ -134,6 +139,16 @@ public class RecommendationService {
             log.warn("AI service returned no recommendations for task {}", taskId);
             task.setStatus(TaskStatus.RECOMMENDATIONS_GENERATED);
             taskRepository.save(task);
+            try {
+                notificationService.createNotification(
+                        task.getCreatedBy(),
+                        NotificationType.RECOMMENDATION_READY,
+                        "Recommendations ready",
+                        "AI has generated 0 recommendations for '" + task.getTitle() + "'",
+                        null);
+            } catch (Exception e) {
+                log.warn("Failed to send recommendation ready notification: {}", e.getMessage());
+            }
             return;
         }
 
@@ -171,6 +186,16 @@ public class RecommendationService {
         task.setStatus(TaskStatus.RECOMMENDATIONS_GENERATED);
         taskRepository.save(task);
         log.info("Persisted {} recommendations for task {}", saved, taskId);
+        try {
+            notificationService.createNotification(
+                    task.getCreatedBy(),
+                    NotificationType.RECOMMENDATION_READY,
+                    "Recommendations ready",
+                    "AI has generated " + saved + " recommendations for '" + task.getTitle() + "'",
+                    null);
+        } catch (Exception e) {
+            log.warn("Failed to send recommendation ready notification: {}", e.getMessage());
+        }
     }
 
     public List<RecommendationResponse> getRecommendations(UUID taskId) {

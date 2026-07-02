@@ -51,6 +51,39 @@ export interface PaginatedResponse<T> {
   pagination: Pagination
 }
 
+export interface RecommendationEffectiveness {
+  totalRecommendations: number
+  top1AcceptanceRate: number
+  top3AcceptanceRate: number
+  overrideRate: number
+}
+
+export interface OrgAnalytics {
+  totalDevelopers: number
+  totalManagers: number
+  totalAdmins: number
+  avgProfileCompleteness: number
+  totalTasks: number
+  activeTasks: number
+  totalAssignments: number
+  completedAssignments: number
+}
+
+export interface SkillGapItem {
+  skillName: string
+  requiredCount: number
+  availableCount: number
+  gap: number
+}
+
+export interface DeveloperSelfAnalytics {
+  profileCompletenessPct: number
+  totalAssignments: number
+  activeAssignments: number
+  completedAssignments: number
+  recommendationMatchRate: number
+}
+
 export const analyticsApi = {
   getTeamAnalytics: () =>
     apiClient.get<TeamAnalyticsResponse>('/analytics/team'),
@@ -74,4 +107,14 @@ export const analyticsApi = {
   getSkillDistribution: () =>
     apiClient.get<SkillDistributionItem[]>('/analytics/team/skill-distribution'),
   getWorkload: () => apiClient.get<WorkloadItem[]>('/analytics/team/workload'),
+}
+
+export const analyticsFullApi = {
+  getRecommendationEffectiveness: () =>
+    apiClient.get<RecommendationEffectiveness>(
+      '/analytics/team/recommendation-effectiveness',
+    ),
+  getOrgAnalytics: () => apiClient.get<OrgAnalytics>('/analytics/org'),
+  getSkillGaps: () => apiClient.get<SkillGapItem[]>('/analytics/org/skill-gaps'),
+  getMyAnalytics: () => apiClient.get<DeveloperSelfAnalytics>('/analytics/me'),
 }

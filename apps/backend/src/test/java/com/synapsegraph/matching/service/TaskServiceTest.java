@@ -83,7 +83,7 @@ class TaskServiceTest {
         void shouldReturnTaskWhenFound() {
             // Given
             UUID taskId = UUID.randomUUID();
-            Task task = new Task();
+            Task task = Task.builder().build();
             task.setId(taskId);
             task.setTitle("Test Task");
             task.setDescription("Description");
@@ -124,7 +124,7 @@ class TaskServiceTest {
             // Given
             UUID taskId = UUID.randomUUID();
             UUID managerId = UUID.randomUUID();
-            Task task = new Task();
+            Task task = Task.builder().build();
             task.setId(taskId);
             task.setCreatedBy(managerId);
             task.setStatus(TaskStatus.OPEN);

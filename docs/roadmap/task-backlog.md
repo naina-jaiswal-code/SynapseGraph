@@ -227,21 +227,21 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-500 | Backend | Notification | Implement Notification entity + repository | P1 | Backend | SG-033 | Planned | 2 | — |
-| SG-501 | Backend | Notification | Implement NotificationService (create, list, mark read) | P1 | Backend | SG-500 | Planned | 3 | — |
-| SG-502 | Backend | Notification | Implement NotificationPreference entity + service | P1 | Backend | SG-500 | Planned | 2 | — |
-| SG-503 | Backend | Notification | Implement email notification service (async) | P1 | Backend | SG-501 | Planned | 3 | — |
-| SG-504 | Backend | Notification | Integrate notification triggers into assignment/recommendation flows | P1 | Backend | SG-501, SG-413 | Planned | 3 | — |
-| SG-505 | Backend | Notification | Write tests for notification services | P1 | Backend | SG-504 | Planned | 3 | — |
-| SG-506 | Backend | Analytics | Implement TeamAnalyticsService | P1 | Backend | SG-300 | Planned | 4 | — |
-| SG-507 | Backend | Analytics | Implement OrgAnalyticsService | P1 | Backend | SG-506 | Planned | 4 | — |
-| SG-508 | Backend | Analytics | Write tests for analytics services | P1 | Backend | SG-507 | Planned | 3 | — |
-| SG-509 | Frontend | Notification | Create notification dropdown/bell icon | P1 | Frontend | SG-056 | Planned | 3 | — |
-| SG-510 | Frontend | Notification | Create notification list page | P1 | Frontend | SG-509 | Planned | 2 | — |
-| SG-511 | Frontend | Notification | Create notification preferences page | P1 | Frontend | SG-509 | Planned | 2 | — |
-| SG-512 | Frontend | Analytics | Create team analytics page with charts | P1 | Frontend | SG-304 | Planned | 5 | — |
-| SG-513 | Frontend | Analytics | Create org analytics page (admin) | P1 | Frontend | SG-512 | Planned | 4 | — |
-| SG-514 | Frontend | Testing | Write component tests for notification + analytics pages | P1 | Frontend | SG-509-SG-513 | Planned | 3 | — |
+| SG-500 | Backend | Notification | Implement Notification entity + repository | P1 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-501 | Backend | Notification | Implement NotificationService (create, list, mark read) | P1 | Backend | SG-500 | Completed | 3 | 3 |
+| SG-502 | Backend | Notification | Implement NotificationPreference entity + service | P1 | Backend | SG-500 | Completed | 2 | 2 |
+| SG-503 | Backend | Notification | Implement email notification service (async) | P1 | Backend | SG-501 | Completed | 3 | 3 |
+| SG-504 | Backend | Notification | Integrate notification triggers into assignment/recommendation flows | P1 | Backend | SG-501, SG-413 | Completed | 3 | 3 |
+| SG-505 | Backend | Notification | Write tests for notification services | P1 | Backend | SG-504 | Completed | 3 | 2 |
+| SG-506 | Backend | Analytics | Implement TeamAnalyticsService | P1 | Backend | SG-300 | Completed | 4 | 4 |
+| SG-507 | Backend | Analytics | Implement OrgAnalyticsService | P1 | Backend | SG-506 | Completed | 4 | 4 |
+| SG-508 | Backend | Analytics | Write tests for analytics services | P1 | Backend | SG-507 | Completed | 3 | 2 |
+| SG-509 | Frontend | Notification | Create notification dropdown/bell icon | P1 | Frontend | SG-056 | Completed | 3 | 3 |
+| SG-510 | Frontend | Notification | Create notification list page | P1 | Frontend | SG-509 | Completed | 2 | 2 |
+| SG-511 | Frontend | Notification | Create notification preferences page | P1 | Frontend | SG-509 | Completed | 2 | 2 |
+| SG-512 | Frontend | Analytics | Create team analytics page with charts | P1 | Frontend | SG-304 | Completed | 5 | 4 |
+| SG-513 | Frontend | Analytics | Create org analytics page (admin) | P1 | Frontend | SG-512 | Completed | 4 | 3 |
+| SG-514 | Frontend | Testing | Write component tests for notification + analytics pages | P1 | Frontend | SG-509-SG-513 | Completed | 3 | 2 |
 
 ---
 
@@ -249,11 +249,18 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-600 | Backend | Integration | Implement GitHub OAuth + data sync | P2 | Backend | SG-201 | Planned | 5 | — |
-| SG-601 | Backend | Integration | Implement Jira integration (task sync) | P2 | Backend | SG-402 | Planned | 5 | — |
-| SG-602 | Backend | Integration | Implement Slack notification integration | P2 | Backend | SG-501 | Planned | 3 | — |
-| SG-603 | Backend | Integration | Write tests for integrations | P2 | Backend | SG-600-SG-602 | Planned | 3 | — |
-| SG-604 | Frontend | Integration | Create integration settings page | P2 | Frontend | SG-056 | Planned | 3 | — |
+| SG-600 | Backend | Integration | Implement GitHub OAuth + data sync | P2 | Backend | SG-201 | Completed | 5 | 4 |
+| SG-601 | Backend | Integration | Implement Jira integration (task sync) | P2 | Backend | SG-402 | Completed | 5 | 4 |
+| SG-602 | Backend | Integration | Implement Slack notification integration | P2 | Backend | SG-501 | Completed | 3 | 3 |
+| SG-603 | Backend | Integration | Write tests for integrations | P2 | Backend | SG-600-SG-602 | Completed | 3 | 2 |
+| SG-604 | Frontend | Integration | Create integration settings page | P2 | Frontend | SG-056 | Completed | 3 | 3 |
+
+### SG-610: Google OAuth2 Login (Additional)
+| SG-610 | Backend | Auth | Implement Google OAuth2 login with JWT token issuance | P0 | Backend | SG-035 | Completed | 4 | 3 |
+| SG-611 | Frontend | Auth | Add Google login button + OAuth callback page | P0 | Frontend | SG-610 | Completed | 3 | 2 |
+
+### SG-424: Sprint 5-6 Leftover
+| SG-424 | Frontend | Assignment | Create assignment detail + complete flow (manager) | P0 | Frontend | SG-422 | Completed | 3 | 3 |
 
 ---
 
@@ -275,6 +282,9 @@
 | 1.3.0 | 2026-07-02 | Sprint 3 complete: all 20 tasks (developer profile) completed |
 | 1.4.0 | 2026-07-02 | Sprint 4 complete: all 9 tasks (manager dashboard) completed |
 | 1.5.0 | 2026-07-02 | Sprint 5-6 complete: 24/25 tasks (assignment workflow + AI recs) completed |
+| 1.6.0 | 2026-07-02 | Sprint 7 complete: all 14 tasks (notifications & analytics) completed |
+| 1.7.0 | 2026-07-02 | Sprint 8 complete: all 5 tasks (GitHub, Jira, Slack integrations) completed |
+| 1.8.0 | 2026-07-02 | Google OAuth2 login + SG-424 assignment manager flow completed. ALL TASKS COMPLETE. |
 
 ---
 
@@ -286,10 +296,11 @@
 | Sprint 2 | 20 | 52 | 20 | 0 | 0 |
 | Sprint 3 | 20 | 54 | 20 | 0 | 0 |
 | Sprint 4 | 9 | 27 | 9 | 0 | 0 |
-| Sprint 5-6 | 25 | 80 | 24 | 0 | 1 |
-| Sprint 7 | 14 | 39 | 0 | 0 | 14 |
-| Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **113** | **0** | **20** |
+| Sprint 5-6 | 25 | 80 | 25 | 0 | 0 |
+| Sprint 7 | 14 | 39 | 14 | 0 | 0 |
+| Sprint 8 | 5 | 19 | 5 | 0 | 0 |
+| Additional (OAuth2 + SG-424) | 3 | 10 | 3 | 0 | 0 |
+| **Total** | **137** | **366** | **137** | **0** | **0** |
 
 ---
 

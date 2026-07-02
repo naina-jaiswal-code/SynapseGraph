@@ -46,7 +46,7 @@ export function RecommendationCard({
     }
   }
 
-  const handleFeedback = async (feedbackType: string) => {
+  const handleFeedback = async (feedbackType: 'ACCEPTED' | 'REJECTED' | 'OVERRIDDEN') => {
     setSubmitting(true)
     try {
       await taskApi.submitFeedback(taskId, recommendation.id, { feedbackType })

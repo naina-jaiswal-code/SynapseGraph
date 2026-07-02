@@ -10,6 +10,7 @@ import {
   BarChart3,
   Settings,
   Brain,
+  Bell,
 } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
 
@@ -25,7 +26,9 @@ const navItems: NavItem[] = [
   { label: 'Tasks', href: '/tasks', icon: Briefcase },
   { label: 'Recommendations', href: '/recommendations', icon: Sparkles },
   { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { label: 'Settings', href: '/settings', icon: Settings },
+  { label: 'Notifications', href: '/notifications', icon: Bell },
+  { label: 'Assignments', href: '/assignments', icon: Briefcase },
+  { label: 'Settings', href: '/settings/integrations', icon: Settings },
 ]
 
 export function Sidebar() {

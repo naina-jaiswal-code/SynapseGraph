@@ -1,10 +1,15 @@
 package com.synapsegraph.analytics.controller;
 
 import com.synapsegraph.analytics.dto.AssignmentHistoryItem;
+import com.synapsegraph.analytics.dto.DeveloperSelfAnalytics;
+import com.synapsegraph.analytics.dto.OrgAnalyticsResponse;
+import com.synapsegraph.analytics.dto.RecommendationEffectivenessResponse;
 import com.synapsegraph.analytics.dto.SkillDistributionItem;
+import com.synapsegraph.analytics.dto.SkillGapItem;
 import com.synapsegraph.analytics.dto.TeamAnalyticsResponse;
 import com.synapsegraph.analytics.dto.TeamMemberSummary;
 import com.synapsegraph.analytics.dto.WorkloadItem;
+import com.synapsegraph.analytics.service.OrgAnalyticsService;
 import com.synapsegraph.analytics.service.TeamAnalyticsService;
 import com.synapsegraph.common.dto.ApiResponse;
 import com.synapsegraph.common.dto.PageResponse;
@@ -26,9 +31,12 @@ import java.util.List;
 public class AnalyticsController {
 
     private final TeamAnalyticsService teamAnalyticsService;
+    private final OrgAnalyticsService orgAnalyticsService;
 
-    public AnalyticsController(TeamAnalyticsService teamAnalyticsService) {
+    public AnalyticsController(TeamAnalyticsService teamAnalyticsService,
+                               OrgAnalyticsService orgAnalyticsService) {
         this.teamAnalyticsService = teamAnalyticsService;
+        this.orgAnalyticsService = orgAnalyticsService;
     }
 
     @GetMapping("/team")
@@ -69,5 +77,33 @@ public class AnalyticsController {
     public ApiResponse<List<AssignmentHistoryItem>> getAssignmentHistory(
             @AuthenticationPrincipal UserPrincipal principal) {
         return ApiResponse.success(teamAnalyticsService.getAssignmentHistory(principal.getId()));
+    }
+
+    @GetMapping("/team/recommendation-effectiveness")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    public ApiResponse<RecommendationEffectivenessResponse> getRecommendationEffectiveness(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ApiResponse.success(
+                teamAnalyticsService.getRecommendationEffectiveness(principal.getId()));
+    }
+
+    @GetMapping("/org")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<OrgAnalyticsResponse> getOrgAnalytics() {
+        return ApiResponse.success(orgAnalyticsService.getOrgAnalytics());
+    }
+
+    @GetMapping("/org/skill-gaps")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<List<SkillGapItem>> getSkillGaps() {
+        return ApiResponse.success(orgAnalyticsService.getSkillGaps());
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<DeveloperSelfAnalytics> getDeveloperSelfAnalytics(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ApiResponse.success(
+                orgAnalyticsService.getDeveloperSelfAnalytics(principal.getId()));
     }
 }
