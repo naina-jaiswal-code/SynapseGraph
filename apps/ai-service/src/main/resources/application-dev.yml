@@ -1,0 +1,6 @@
+ai:
+  provider: mock
+
+logging:
+  level:
+    com.synapsegraph.ai: DEBUG

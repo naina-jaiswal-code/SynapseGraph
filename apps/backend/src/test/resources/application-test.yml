@@ -1,0 +1,33 @@
+spring:
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    database: h2
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+jwt:
+  access-secret: test-access-secret-min-48-chars-please-xxxxx-xxxxx
+  refresh-secret: test-refresh-secret-min-48-chars-please-xxxx-xxxxx
+  access-expiry-minutes: 15
+  refresh-expiry-days: 7
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000

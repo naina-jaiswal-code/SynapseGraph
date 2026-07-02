@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: synapsegraph-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/synapsegraph}
+    username: ${SPRING_DATASOURCE_USERNAME:synapsegraph}
+    password: ${SPRING_DATASOURCE_PASSWORD:synapsegraph_dev}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+
+jwt:
+  access-secret: ${JWT_ACCESS_SECRET:change-me-access-secret-min-48-chars-please-xxxxx}
+  refresh-secret: ${JWT_REFRESH_SECRET:change-me-refresh-secret-min-48-chars-please-xxx}
+  access-expiry-minutes: 15
+  refresh-expiry-days: 7
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+app:
+  cors:
+    allowed-origins: http://localhost:3000
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
+  level:
+    org.springframework.web: INFO
