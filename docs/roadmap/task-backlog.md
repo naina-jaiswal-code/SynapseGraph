@@ -152,26 +152,26 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-200 | Backend | Profile | Implement Profile entity + repository | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-201 | Backend | Profile | Implement ProfileService (CRUD) | P0 | Backend | SG-200 | Planned | 3 | — |
-| SG-202 | Backend | Profile | Implement ProfileCompletenessService | P0 | Backend | SG-200 | Planned | 2 | — |
-| SG-203 | Backend | Skills | Implement Skill entity + taxonomy | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-204 | Backend | Skills | Implement DeveloperSkill entity + service | P0 | Backend | SG-200, SG-203 | Planned | 3 | — |
-| SG-205 | Backend | Interests | Implement Interest entity + DeveloperInterest | P0 | Backend | SG-200 | Planned | 2 | — |
-| SG-206 | Backend | Projects | Implement Project entity + service | P0 | Backend | SG-200 | Planned | 3 | — |
-| SG-207 | Backend | Career | Implement CareerGoal entity + service | P0 | Backend | SG-200 | Planned | 2 | — |
-| SG-208 | Backend | Bandwidth | Implement Bandwidth entity + service | P0 | Backend | SG-200 | Planned | 2 | — |
-| SG-209 | Backend | Availability | Implement AvailabilityWindow entity + service | P0 | Backend | SG-200 | Planned | 2 | — |
-| SG-210 | Backend | Profile | Implement all profile controllers | P0 | Backend | SG-201-SG-209 | Planned | 3 | — |
-| SG-211 | Backend | Profile | Write unit tests for profile services | P0 | Backend | SG-210 | Planned | 4 | — |
-| SG-212 | Backend | Profile | Write integration tests for profile endpoints | P0 | Backend | SG-210 | Planned | 4 | — |
-| SG-213 | Frontend | Profile | Create profile view page | P0 | Frontend | SG-056 | Planned | 4 | — |
-| SG-214 | Frontend | Profile | Create profile edit form | P0 | Frontend | SG-213 | Planned | 3 | — |
-| SG-215 | Frontend | Skills | Create skill management UI (add, edit, remove) | P0 | Frontend | SG-213 | Planned | 4 | — |
-| SG-216 | Frontend | Profile | Create profile completeness widget | P0 | Frontend | SG-213 | Planned | 2 | — |
-| SG-217 | Frontend | Projects | Create project management UI | P0 | Frontend | SG-213 | Planned | 3 | — |
-| SG-218 | Frontend | Bandwidth | Create bandwidth & availability UI | P0 | Frontend | SG-213 | Planned | 3 | — |
-| SG-219 | Frontend | Profile | Write component tests for profile pages | P0 | Frontend | SG-213-SG-218 | Planned | 3 | — |
+| SG-200 | Backend | Profile | Implement Profile entity + repository | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-201 | Backend | Profile | Implement ProfileService (CRUD) | P0 | Backend | SG-200 | Completed | 3 | 3 |
+| SG-202 | Backend | Profile | Implement ProfileCompletenessService | P0 | Backend | SG-200 | Completed | 2 | 2 |
+| SG-203 | Backend | Skills | Implement Skill entity + taxonomy | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-204 | Backend | Skills | Implement DeveloperSkill entity + service | P0 | Backend | SG-200, SG-203 | Completed | 3 | 3 |
+| SG-205 | Backend | Interests | Implement Interest entity + DeveloperInterest | P0 | Backend | SG-200 | Completed | 2 | 2 |
+| SG-206 | Backend | Projects | Implement Project entity + service | P0 | Backend | SG-200 | Completed | 3 | 3 |
+| SG-207 | Backend | Career | Implement CareerGoal entity + service | P0 | Backend | SG-200 | Completed | 2 | 2 |
+| SG-208 | Backend | Bandwidth | Implement Bandwidth entity + service | P0 | Backend | SG-200 | Completed | 2 | 2 |
+| SG-209 | Backend | Availability | Implement AvailabilityWindow entity + service | P0 | Backend | SG-200 | Completed | 2 | 2 |
+| SG-210 | Backend | Profile | Implement all profile controllers | P0 | Backend | SG-201-SG-209 | Completed | 3 | 3 |
+| SG-211 | Backend | Profile | Write unit tests for profile services | P0 | Backend | SG-210 | Completed | 4 | 4 |
+| SG-212 | Backend | Profile | Write integration tests for profile endpoints | P0 | Backend | SG-210 | Completed | 4 | 3 |
+| SG-213 | Frontend | Profile | Create profile view page | P0 | Frontend | SG-056 | Completed | 4 | 4 |
+| SG-214 | Frontend | Profile | Create profile edit form | P0 | Frontend | SG-213 | Completed | 3 | 3 |
+| SG-215 | Frontend | Skills | Create skill management UI (add, edit, remove) | P0 | Frontend | SG-213 | Completed | 4 | 4 |
+| SG-216 | Frontend | Profile | Create profile completeness widget | P0 | Frontend | SG-213 | Completed | 2 | 2 |
+| SG-217 | Frontend | Projects | Create project management UI | P0 | Frontend | SG-213 | Completed | 3 | 3 |
+| SG-218 | Frontend | Bandwidth | Create bandwidth & availability UI | P0 | Frontend | SG-213 | Completed | 3 | 3 |
+| SG-219 | Frontend | Profile | Write component tests for profile pages | P0 | Frontend | SG-213-SG-218 | Completed | 3 | 2 |
 
 ---
 
@@ -273,6 +273,7 @@
 | 1.0.0 | 2026-07-02 | Initial task backlog created with Sprint 0-8 tasks |
 | 1.1.0 | 2026-07-02 | Sprint 0 complete: all 40 tasks (documentation + scaffolding) completed |
 | 1.2.0 | 2026-07-02 | Sprint 2 complete: all 20 tasks (auth & RBAC) completed |
+| 1.3.0 | 2026-07-02 | Sprint 3 complete: all 20 tasks (developer profile) completed |
 
 ---
 
@@ -282,12 +283,12 @@
 |--------|-------|--------------------|-----------|------------|---------|
 | Sprint 0 | 40 | 85 | 40 | 0 | 0 |
 | Sprint 2 | 20 | 52 | 20 | 0 | 0 |
-| Sprint 3 | 20 | 54 | 0 | 0 | 20 |
+| Sprint 3 | 20 | 54 | 20 | 0 | 0 |
 | Sprint 4 | 9 | 27 | 0 | 0 | 9 |
 | Sprint 5-6 | 25 | 80 | 0 | 0 | 25 |
 | Sprint 7 | 14 | 39 | 0 | 0 | 14 |
 | Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **60** | **0** | **73** |
+| **Total** | **133** | **356** | **80** | **0** | **53** |
 
 ---
 

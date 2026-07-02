@@ -76,7 +76,7 @@ public class AuthService {
         Role developerRole = roleRepository.findByName(RoleName.DEVELOPER)
                 .orElseThrow(() -> new EntityNotFoundException("Role", RoleName.DEVELOPER));
 
-        User user = new User();
+        User user = User.builder().build();
         user.setEmail(request.email());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFirstName(request.firstName());
