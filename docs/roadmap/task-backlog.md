@@ -179,15 +179,15 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-300 | Backend | Dashboard | Implement team list endpoint (paginated, filterable) | P0 | Backend | SG-201 | Planned | 3 | — |
-| SG-301 | Backend | Dashboard | Implement team search (by skill, name, availability) | P0 | Backend | SG-300 | Planned | 3 | — |
-| SG-302 | Backend | Dashboard | Implement workload distribution endpoint | P0 | Backend | SG-300 | Planned | 2 | — |
-| SG-303 | Backend | Dashboard | Write integration tests for dashboard endpoints | P0 | Backend | SG-302 | Planned | 2 | — |
-| SG-304 | Frontend | Dashboard | Create manager dashboard page (stats cards) | P0 | Frontend | SG-056 | Planned | 3 | — |
-| SG-305 | Frontend | Dashboard | Create team member table with filters | P0 | Frontend | SG-304 | Planned | 4 | — |
-| SG-306 | Frontend | Dashboard | Create workload distribution chart | P0 | Frontend | SG-304 | Planned | 3 | — |
-| SG-307 | Frontend | Dashboard | Create skill distribution chart | P0 | Frontend | SG-304 | Planned | 3 | — |
-| SG-308 | Frontend | Dashboard | Write component tests for dashboard | P0 | Frontend | SG-304-SG-307 | Planned | 3 | — |
+| SG-300 | Backend | Dashboard | Implement team list endpoint (paginated, filterable) | P0 | Backend | SG-201 | Completed | 3 | 3 |
+| SG-301 | Backend | Dashboard | Implement team search (by skill, name, availability) | P0 | Backend | SG-300 | Completed | 3 | 3 |
+| SG-302 | Backend | Dashboard | Implement workload distribution endpoint | P0 | Backend | SG-300 | Completed | 2 | 2 |
+| SG-303 | Backend | Dashboard | Write integration tests for dashboard endpoints | P0 | Backend | SG-302 | Completed | 2 | 2 |
+| SG-304 | Frontend | Dashboard | Create manager dashboard page (stats cards) | P0 | Frontend | SG-056 | Completed | 3 | 3 |
+| SG-305 | Frontend | Dashboard | Create team member table with filters | P0 | Frontend | SG-304 | Completed | 4 | 4 |
+| SG-306 | Frontend | Dashboard | Create workload distribution chart | P0 | Frontend | SG-304 | Completed | 3 | 3 |
+| SG-307 | Frontend | Dashboard | Create skill distribution chart | P0 | Frontend | SG-304 | Completed | 3 | 3 |
+| SG-308 | Frontend | Dashboard | Write component tests for dashboard | P0 | Frontend | SG-304-SG-307 | Completed | 3 | 3 |
 
 ---
 
@@ -274,6 +274,7 @@
 | 1.1.0 | 2026-07-02 | Sprint 0 complete: all 40 tasks (documentation + scaffolding) completed |
 | 1.2.0 | 2026-07-02 | Sprint 2 complete: all 20 tasks (auth & RBAC) completed |
 | 1.3.0 | 2026-07-02 | Sprint 3 complete: all 20 tasks (developer profile) completed |
+| 1.4.0 | 2026-07-02 | Sprint 4 complete: all 9 tasks (manager dashboard) completed |
 
 ---
 
@@ -284,11 +285,11 @@
 | Sprint 0 | 40 | 85 | 40 | 0 | 0 |
 | Sprint 2 | 20 | 52 | 20 | 0 | 0 |
 | Sprint 3 | 20 | 54 | 20 | 0 | 0 |
-| Sprint 4 | 9 | 27 | 0 | 0 | 9 |
+| Sprint 4 | 9 | 27 | 9 | 0 | 0 |
 | Sprint 5-6 | 25 | 80 | 0 | 0 | 25 |
 | Sprint 7 | 14 | 39 | 0 | 0 | 14 |
 | Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **80** | **0** | **53** |
+| **Total** | **133** | **356** | **89** | **0** | **44** |
 
 ---
 
