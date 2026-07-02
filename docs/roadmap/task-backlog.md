@@ -125,26 +125,26 @@
 
 | Task ID | Epic | Feature | Description | Priority | Owner | Dependencies | Status | Est | Actual |
 |---------|------|---------|-------------|----------|-------|--------------|--------|-----|--------|
-| SG-100 | Backend | Auth | Implement User entity + repository | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-101 | Backend | Auth | Implement Role entity + user_roles | P0 | Backend | SG-033 | Planned | 2 | — |
-| SG-102 | Backend | Auth | Implement AuthService (register, verify email) | P0 | Backend | SG-100, SG-101 | Planned | 3 | — |
-| SG-103 | Backend | Auth | Implement login with JWT token generation | P0 | Backend | SG-102 | Planned | 3 | — |
-| SG-104 | Backend | Auth | Implement token refresh with rotation + reuse detection | P0 | Backend | SG-103 | Planned | 3 | — |
-| SG-105 | Backend | Auth | Implement password reset flow | P0 | Backend | SG-102 | Planned | 2 | — |
-| SG-106 | Backend | Auth | Implement account lockout (Redis) | P0 | Backend | SG-034, SG-103 | Planned | 2 | — |
-| SG-107 | Backend | Auth | Implement rate limiting (Redis) | P0 | Backend | SG-034 | Planned | 3 | — |
-| SG-108 | Backend | Auth | Implement logout (token revocation in Redis) | P0 | Backend | SG-103 | Planned | 2 | — |
-| SG-109 | Backend | Auth | Implement RBAC with @PreAuthorize | P0 | Backend | SG-101 | Planned | 2 | — |
-| SG-110 | Backend | Auth | Implement AuthController with all endpoints | P0 | Backend | SG-102-SG-109 | Planned | 3 | — |
-| SG-111 | Backend | Auth | Write unit tests for AuthService | P0 | Backend | SG-110 | Planned | 3 | — |
-| SG-112 | Backend | Auth | Write integration tests for auth endpoints | P0 | Backend | SG-110 | Planned | 4 | — |
-| SG-113 | Frontend | Auth | Create login page | P0 | Frontend | SG-054 | Planned | 3 | — |
-| SG-114 | Frontend | Auth | Create register page | P0 | Frontend | SG-054 | Planned | 3 | — |
-| SG-115 | Frontend | Auth | Create forgot-password page | P0 | Frontend | SG-054 | Planned | 2 | — |
-| SG-116 | Frontend | Auth | Create reset-password page | P0 | Frontend | SG-054 | Planned | 2 | — |
-| SG-117 | Frontend | Auth | Implement auth store (Zustand) with token management | P0 | Frontend | SG-053 | Planned | 3 | — |
-| SG-118 | Frontend | Auth | Implement API client 401 → refresh → retry flow | P0 | Frontend | SG-054, SG-117 | Planned | 3 | — |
-| SG-119 | Frontend | Auth | Write component tests for auth pages | P0 | Frontend | SG-113-SG-116 | Planned | 3 | — |
+| SG-100 | Backend | Auth | Implement User entity + repository | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-101 | Backend | Auth | Implement Role entity + user_roles | P0 | Backend | SG-033 | Completed | 2 | 2 |
+| SG-102 | Backend | Auth | Implement AuthService (register, verify email) | P0 | Backend | SG-100, SG-101 | Completed | 3 | 3 |
+| SG-103 | Backend | Auth | Implement login with JWT token generation | P0 | Backend | SG-102 | Completed | 3 | 3 |
+| SG-104 | Backend | Auth | Implement token refresh with rotation + reuse detection | P0 | Backend | SG-103 | Completed | 3 | 3 |
+| SG-105 | Backend | Auth | Implement password reset flow | P0 | Backend | SG-102 | Completed | 2 | 2 |
+| SG-106 | Backend | Auth | Implement account lockout (Redis) | P0 | Backend | SG-034, SG-103 | Completed | 2 | 2 |
+| SG-107 | Backend | Auth | Implement rate limiting (Redis) | P0 | Backend | SG-034 | Completed | 3 | 3 |
+| SG-108 | Backend | Auth | Implement logout (token revocation in Redis) | P0 | Backend | SG-103 | Completed | 2 | 2 |
+| SG-109 | Backend | Auth | Implement RBAC with @PreAuthorize | P0 | Backend | SG-101 | Completed | 2 | 2 |
+| SG-110 | Backend | Auth | Implement AuthController with all endpoints | P0 | Backend | SG-102-SG-109 | Completed | 3 | 3 |
+| SG-111 | Backend | Auth | Write unit tests for AuthService | P0 | Backend | SG-110 | Completed | 3 | 3 |
+| SG-112 | Backend | Auth | Write integration tests for auth endpoints | P0 | Backend | SG-110 | Completed | 4 | 4 |
+| SG-113 | Frontend | Auth | Create login page | P0 | Frontend | SG-054 | Completed | 3 | 3 |
+| SG-114 | Frontend | Auth | Create register page | P0 | Frontend | SG-054 | Completed | 3 | 3 |
+| SG-115 | Frontend | Auth | Create forgot-password page | P0 | Frontend | SG-054 | Completed | 2 | 2 |
+| SG-116 | Frontend | Auth | Create reset-password page | P0 | Frontend | SG-054 | Completed | 2 | 2 |
+| SG-117 | Frontend | Auth | Implement auth store (Zustand) with token management | P0 | Frontend | SG-053 | Completed | 3 | 3 |
+| SG-118 | Frontend | Auth | Implement API client 401 → refresh → retry flow | P0 | Frontend | SG-054, SG-117 | Completed | 3 | 3 |
+| SG-119 | Frontend | Auth | Write component tests for auth pages | P0 | Frontend | SG-113-SG-116 | Completed | 3 | 3 |
 
 ---
 
@@ -272,6 +272,7 @@
 |---------|------|---------|
 | 1.0.0 | 2026-07-02 | Initial task backlog created with Sprint 0-8 tasks |
 | 1.1.0 | 2026-07-02 | Sprint 0 complete: all 40 tasks (documentation + scaffolding) completed |
+| 1.2.0 | 2026-07-02 | Sprint 2 complete: all 20 tasks (auth & RBAC) completed |
 
 ---
 
@@ -280,13 +281,13 @@
 | Sprint | Tasks | Total Est (hours) | Completed | In Progress | Planned |
 |--------|-------|--------------------|-----------|------------|---------|
 | Sprint 0 | 40 | 85 | 40 | 0 | 0 |
-| Sprint 2 | 20 | 52 | 0 | 0 | 20 |
+| Sprint 2 | 20 | 52 | 20 | 0 | 0 |
 | Sprint 3 | 20 | 54 | 0 | 0 | 20 |
 | Sprint 4 | 9 | 27 | 0 | 0 | 9 |
 | Sprint 5-6 | 25 | 80 | 0 | 0 | 25 |
 | Sprint 7 | 14 | 39 | 0 | 0 | 14 |
 | Sprint 8 | 5 | 19 | 0 | 0 | 5 |
-| **Total** | **133** | **356** | **40** | **0** | **93** |
+| **Total** | **133** | **356** | **60** | **0** | **73** |
 
 ---
 

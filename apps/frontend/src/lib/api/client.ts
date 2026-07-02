@@ -1,5 +1,5 @@
 import { useAuthStore } from '@/lib/stores/authStore'
-import type { ApiResponse, ErrorResponse, PaginatedResponse } from '@/lib/types'
+import type { ApiResponse, AuthTokens, ErrorResponse, PaginatedResponse } from '@/lib/types'
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
 
@@ -84,10 +84,16 @@ async function request<T>(
   return response.json() as Promise<T>
 }
 
-// ─── Token Refresh Skeleton ─────────────────────────────
+// ─── Token Refresh ──────────────────────────────────────
 let refreshPromise: Promise<boolean> | null = null
 
 async function attemptTokenRefresh(): Promise<boolean> {
+  const refreshToken = useAuthStore.getState().refreshToken
+
+  if (!refreshToken) {
+    return false
+  }
+
   if (refreshPromise) {
     return refreshPromise
   }
@@ -98,19 +104,23 @@ async function attemptTokenRefresh(): Promise<boolean> {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
       })
 
       if (!response.ok) {
         return false
       }
 
-      const result: ApiResponse<{
-        accessToken: string
-        user: import('@/lib/types').User
-      }> = await response.json()
+      const result: ApiResponse<AuthTokens> = await response.json()
 
       if (result.success && result.data) {
-        useAuthStore.getState().setAuth(result.data.accessToken, result.data.user)
+        useAuthStore
+          .getState()
+          .setAuth(
+            result.data.accessToken,
+            result.data.refreshToken,
+            result.data.user
+          )
         return true
       }
 
