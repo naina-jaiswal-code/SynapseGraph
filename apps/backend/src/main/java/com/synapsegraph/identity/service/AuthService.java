@@ -115,8 +115,11 @@ public class AuthService {
         log.info("Email verified for user {}", user.getEmail());
     }
 
+    private static final int LOGIN_RATE_LIMIT = 50;
+    private static final Duration LOGIN_RATE_WINDOW = Duration.ofMinutes(1);
+
     public TokenResponse login(LoginRequest request, String clientIp) {
-        rateLimitService.checkRateLimit("login", clientIp, 5, Duration.ofMinutes(1));
+        rateLimitService.checkRateLimit("login", clientIp, LOGIN_RATE_LIMIT, LOGIN_RATE_WINDOW);
 
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password"));
