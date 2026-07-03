@@ -24,8 +24,8 @@ export const integrationApi = {
     apiClient.post<IntegrationResponse>('/integrations/github/connect', { code }),
   disconnectGithub: () => apiClient.delete<void>('/integrations/github'),
   syncGithub: () => apiClient.post<GithubSyncResponse>('/integrations/github/sync', {}),
-  connectJira: (serverUrl: string, apiToken: string, projectKey: string) =>
-    apiClient.post<IntegrationResponse>('/integrations/jira/connect', { serverUrl, apiToken, projectKey }),
+  connectJira: (serverUrl: string, email: string, apiToken: string, projectKey: string) =>
+    apiClient.post<IntegrationResponse>('/integrations/jira/connect', { serverUrl, email, apiToken, projectKey }),
   disconnectJira: () => apiClient.delete<void>('/integrations/jira'),
   syncJira: () => apiClient.post<JiraSyncResponse>('/integrations/jira/sync', {}),
   connectSlack: (webhookUrl: string) =>

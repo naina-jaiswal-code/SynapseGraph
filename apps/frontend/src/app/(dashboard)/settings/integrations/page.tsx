@@ -19,6 +19,7 @@ export default function IntegrationsPage() {
   const { data, mutate } = useSWR('/integrations', () => integrationApi.list())
   const [syncing, setSyncing] = useState<string | null>(null)
   const [jiraUrl, setJiraUrl] = useState('')
+  const [jiraEmail, setJiraEmail] = useState('')
   const [jiraToken, setJiraToken] = useState('')
   const [jiraKey, setJiraKey] = useState('')
   const [slackUrl, setSlackUrl] = useState('')
@@ -56,12 +57,12 @@ export default function IntegrationsPage() {
   }
 
   const handleJiraConnect = async () => {
-    if (!jiraUrl || !jiraToken || !jiraKey) {
+    if (!jiraUrl || !jiraEmail || !jiraToken || !jiraKey) {
       toast.error('Please fill all fields')
       return
     }
     try {
-      await integrationApi.connectJira(jiraUrl, jiraToken, jiraKey)
+      await integrationApi.connectJira(jiraUrl, jiraEmail, jiraToken, jiraKey)
       toast.success('Jira connected')
       mutate()
     } catch {
@@ -142,7 +143,11 @@ export default function IntegrationsPage() {
           <CardContent className="space-y-3">
             <div className="space-y-2">
               <Label htmlFor="jiraUrl">Jira Server URL</Label>
-              <Input id="jiraUrl" placeholder="https://yourcompany.atlassian.net" value={jiraUrl} onChange={(e) => setJiraUrl(e.target.value)} />
+              <Input id="jiraUrl" placeholder="https://yourname.atlassian.net" value={jiraUrl} onChange={(e) => setJiraUrl(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="jiraEmail">Email</Label>
+              <Input id="jiraEmail" type="email" placeholder="you@example.com" value={jiraEmail} onChange={(e) => setJiraEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="jiraToken">API Token</Label>

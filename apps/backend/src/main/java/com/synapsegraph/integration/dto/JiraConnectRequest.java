@@ -6,6 +6,9 @@ public record JiraConnectRequest(
         @NotBlank(message = "Server URL is required")
         String serverUrl,
 
+        @NotBlank(message = "Email is required")
+        String email,
+
         @NotBlank(message = "API token is required")
         String apiToken,
 

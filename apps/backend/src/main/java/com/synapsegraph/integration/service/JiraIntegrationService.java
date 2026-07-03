@@ -58,6 +58,7 @@ public class JiraIntegrationService {
 
         String metadata = toJson(Map.of(
                 "serverUrl", request.serverUrl(),
+                "email", request.email(),
                 "apiToken", request.apiToken(),
                 "projectKey", request.projectKey()
         ));
@@ -98,10 +99,14 @@ public class JiraIntegrationService {
 
         JiraSearchResponse searchResponse;
         try {
+            String credentials = meta.email() + ":" + meta.apiToken();
+            String encodedCredentials = java.util.Base64.getEncoder()
+                    .encodeToString(credentials.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
             searchResponse = restClient.get()
                     .uri(baseUrl + "/rest/api/3/search?jql=project={projectKey}&maxResults=50",
                             meta.projectKey())
-                    .header("Authorization", "Bearer " + meta.apiToken())
+                    .header("Authorization", "Basic " + encodedCredentials)
                     .header("Accept", MediaType.APPLICATION_JSON_VALUE)
                     .retrieve()
                     .body(JiraSearchResponse.class);
@@ -220,7 +225,7 @@ public class JiraIntegrationService {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record JiraMetadata(String serverUrl, String apiToken, String projectKey) {
+    record JiraMetadata(String serverUrl, String email, String apiToken, String projectKey) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
