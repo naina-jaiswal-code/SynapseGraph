@@ -52,8 +52,7 @@ public class ProfileService {
     }
 
     public ProfileResponse getProfile(UUID userId) {
-        Profile profile = profileRepository.findByUserId(userId)
-                .orElseThrow(() -> new EntityNotFoundException("Profile", userId));
+        Profile profile = getOrCreateProfile(userId);
         return toResponse(profile);
     }
 

@@ -76,12 +76,18 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormData) => {
     setIsSubmitting(true)
     try {
+      console.log('Submitting login for:', data.email)
       const response = await authApi.login(data)
+      console.log('Login response:', JSON.stringify(response))
+      if (!response?.data?.accessToken) {
+        throw new Error('No access token in response')
+      }
       setAuth(
         response.data.accessToken,
         response.data.refreshToken,
         response.data.user
       )
+      console.log('Auth set, redirecting to dashboard')
       toast.success('Welcome back!')
       router.push('/dashboard')
     } catch (error) {
@@ -89,7 +95,7 @@ export default function LoginPage() {
       if (error instanceof ApiError) {
         toast.error(error.body.detail)
       } else if (error instanceof Error) {
-        toast.error(error.message || 'Login failed')
+        toast.error(error.message || 'Login failed: ' + error.message)
       } else {
         toast.error('An unexpected error occurred')
       }

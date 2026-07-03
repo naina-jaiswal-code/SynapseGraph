@@ -42,7 +42,7 @@ export default function TasksPage() {
     )
   }
 
-  const tasks = (data.data as unknown as { data: Task[] }).data ?? data.data as unknown as Task[]
+  const tasks = (data.data as unknown as { content?: Task[] }).content ?? (Array.isArray(data.data) ? data.data as unknown as Task[] : [])
 
   return (
     <div className="space-y-6">

@@ -47,7 +47,7 @@ export default function AssignmentsPage() {
     )
   }
 
-  const assignments = data.data as Assignment[]
+  const assignments = (Array.isArray(data.data) ? data.data : (data.data as unknown as { content?: Assignment[] }).content ?? []) as Assignment[]
 
   const handleAccept = async (taskId: string, assignmentId: string) => {
     setActionLoading(assignmentId)
