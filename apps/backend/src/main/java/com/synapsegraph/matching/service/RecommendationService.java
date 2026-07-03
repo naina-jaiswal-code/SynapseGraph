@@ -5,6 +5,7 @@ import com.synapsegraph.common.exception.BusinessException;
 import com.synapsegraph.common.exception.EntityNotFoundException;
 import com.synapsegraph.common.exception.ErrorCode;
 import com.synapsegraph.identity.domain.User;
+import com.synapsegraph.identity.domain.RoleName;
 import com.synapsegraph.identity.repository.UserRepository;
 import com.synapsegraph.matching.domain.ConfidenceLevel;
 import com.synapsegraph.matching.domain.FeedbackType;
@@ -23,8 +24,11 @@ import com.synapsegraph.matching.repository.RecommendationRepository;
 import com.synapsegraph.matching.repository.TaskRepository;
 import com.synapsegraph.notification.domain.NotificationType;
 import com.synapsegraph.notification.service.NotificationService;
+import com.synapsegraph.profile.domain.DeveloperSkill;
 import com.synapsegraph.profile.domain.Profile;
+import com.synapsegraph.profile.domain.ProficiencyLevel;
 import com.synapsegraph.profile.repository.ProfileRepository;
+import com.synapsegraph.profile.repository.BandwidthRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -58,6 +62,7 @@ public class RecommendationService {
     private final AiServiceClient aiServiceClient;
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
+    private final BandwidthRepository bandwidthRepository;
     private final ObjectMapper objectMapper;
     private final RecommendationService self;
     private final NotificationService notificationService;
@@ -71,6 +76,7 @@ public class RecommendationService {
                                  AiServiceClient aiServiceClient,
                                  UserRepository userRepository,
                                  ProfileRepository profileRepository,
+                                 BandwidthRepository bandwidthRepository,
                                  ObjectMapper objectMapper,
                                  @Lazy RecommendationService self,
                                  @Lazy NotificationService notificationService) {
@@ -81,6 +87,7 @@ public class RecommendationService {
         this.aiServiceClient = aiServiceClient;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
+        this.bandwidthRepository = bandwidthRepository;
         this.objectMapper = objectMapper;
         this.self = self;
         this.notificationService = notificationService;
@@ -116,7 +123,12 @@ public class RecommendationService {
 
         future.whenComplete((response, ex) -> {
             if (ex != null) {
-                log.error("AI recommendation request failed for task {}", taskId, ex);
+                log.warn("AI service unavailable for task {}, generating local recommendations", taskId);
+                try {
+                    self.generateAndPersistLocalRecommendations(taskId);
+                } catch (Exception e) {
+                    log.error("Local recommendation generation also failed for task {}", taskId, e);
+                }
             } else {
                 try {
                     self.persistRecommendations(taskId, response);
@@ -330,5 +342,212 @@ public class RecommendationService {
             log.warn("Failed to serialize recommendation snapshot: {}", e.getMessage());
             return null;
         }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void generateAndPersistLocalRecommendations(UUID taskId) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new EntityNotFoundException("Task", taskId));
+        AiServiceClient.AiRecommendationResponse localResponse = generateLocalRecommendations(task);
+        persistRecommendations(taskId, localResponse);
+    }
+
+    private AiServiceClient.AiRecommendationResponse generateLocalRecommendations(Task task) {
+        log.info("Generating local recommendations for task '{}'", task.getTitle());
+
+        List<User> developers = userRepository.findAll().stream()
+                .filter(u -> u.getRoles().stream().anyMatch(r -> r.getName() == RoleName.DEVELOPER))
+                .toList();
+
+        List<AiServiceClient.AiRecommendationResponse.RecommendationItem> items = new java.util.ArrayList<>();
+
+        Set<String> requiredSkillNames = task.getRequirements() == null ? Set.of()
+                : task.getRequirements().stream()
+                        .map(tr -> tr.getSkill().getName().toLowerCase())
+                        .collect(Collectors.toSet());
+
+        for (User dev : developers) {
+            Profile profile = profileRepository.findByUserId(dev.getId()).orElse(null);
+            if (profile == null) continue;
+
+            Map<String, Double> dimScores = new HashMap<>();
+            double skillMatch = scoreSkillMatch(profile, task);
+            double experience = scoreExperience(profile, task);
+            double interest = 50.0;
+            double bandwidth = scoreBandwidth(profile);
+            double careerGoal = scoreCareerGoal(profile, task);
+            double historical = 50.0;
+
+            dimScores.put("skillMatch", skillMatch);
+            dimScores.put("experienceRelevance", experience);
+            dimScores.put("interestAlignment", interest);
+            dimScores.put("bandwidthAvailability", bandwidth);
+            dimScores.put("careerGoalAlignment", careerGoal);
+            dimScores.put("historicalPerformance", historical);
+
+            double composite = skillMatch * 0.40 + experience * 0.20 + interest * 0.15
+                    + bandwidth * 0.10 + careerGoal * 0.10 + historical * 0.05;
+            composite = Math.round(composite * 100.0) / 100.0;
+
+            if (composite < 30) continue;
+
+            String confidence = composite > 70 && skillMatch > 70 ? "HIGH"
+                    : composite > 50 || skillMatch > 50 ? "MEDIUM" : "LOW";
+
+            String explanation = buildExplanation(dev, profile, skillMatch, bandwidth, careerGoal, requiredSkillNames);
+            String concerns = buildConcerns(skillMatch, bandwidth, requiredSkillNames, profile);
+
+            List<AiServiceClient.AiRecommendationResponse.DimensionScore> dsList = dimScores.entrySet().stream()
+                    .map(e -> new AiServiceClient.AiRecommendationResponse.DimensionScore(
+                            e.getKey(), e.getValue(), getWeightForDimension(e.getKey())))
+                    .toList();
+
+            items.add(new AiServiceClient.AiRecommendationResponse.RecommendationItem(
+                    0, dev.getId(), dev.getFirstName() + " " + dev.getLastName(),
+                    composite, confidence, dsList, explanation, concerns));
+        }
+
+        items.sort((a, b) -> Double.compare(b.compositeScore(), a.compositeScore()));
+        for (int i = 0; i < items.size(); i++) {
+            AiServiceClient.AiRecommendationResponse.RecommendationItem item = items.get(i);
+            items.set(i, new AiServiceClient.AiRecommendationResponse.RecommendationItem(
+                    i + 1, item.developerId(), item.developerName(),
+                    item.compositeScore(), item.confidence(), item.dimensionScores(),
+                    item.explanation(), item.potentialConcerns()));
+        }
+
+        if (items.size() > 10) items = items.subList(0, 10);
+
+        log.info("Generated {} local recommendations for task '{}'", items.size(), task.getTitle());
+
+        return new AiServiceClient.AiRecommendationResponse(
+                UUID.randomUUID(), task.getId(), "COMPLETED", items,
+                new AiServiceClient.AiRecommendationResponse.Metadata(items.size()));
+    }
+
+    private double getWeightForDimension(String dimension) {
+        return switch (dimension) {
+            case "skillMatch" -> 0.40;
+            case "experienceRelevance" -> 0.20;
+            case "interestAlignment" -> 0.15;
+            case "bandwidthAvailability" -> 0.10;
+            case "careerGoalAlignment" -> 0.10;
+            case "historicalPerformance" -> 0.05;
+            default -> 0.0;
+        };
+    }
+
+    private double scoreSkillMatch(Profile profile, Task task) {
+        if (task.getRequirements() == null || task.getRequirements().isEmpty()) return 50.0;
+        Map<String, Integer> devSkills = new HashMap<>();
+        if (profile.getDeveloperSkills() != null) {
+            for (DeveloperSkill ds : profile.getDeveloperSkills()) {
+                int val = ds.getProficiency() != null ? ds.getProficiency().getNumericValue() : 0;
+                devSkills.put(ds.getSkill().getName().toLowerCase(), val);
+            }
+        }
+        List<Double> scores = new java.util.ArrayList<>();
+        for (var req : task.getRequirements()) {
+            String skillName = req.getSkill().getName().toLowerCase();
+            int minProf = req.getMinProficiency() != null ? req.getMinProficiency().getNumericValue() : 0;
+            int devProf = devSkills.getOrDefault(skillName, 0);
+            if (devProf == 0) scores.add(0.0);
+            else if (minProf == 0) scores.add((double) devProf);
+            else if (devProf >= minProf) {
+                int diff = devProf - minProf;
+                double bonus = diff <= 25 ? 10 : 20;
+                scores.add(Math.min(100, devProf + bonus));
+            } else scores.add(devProf * 0.5);
+        }
+        return scores.stream().mapToDouble(d -> d).average().orElse(50.0);
+    }
+
+    private double scoreExperience(Profile profile, Task task) {
+        if (profile.getProjects() == null || profile.getProjects().isEmpty()) return 0.0;
+        Set<String> taskSkills = task.getRequirements() == null ? Set.of()
+                : task.getRequirements().stream().map(tr -> tr.getSkill().getName().toLowerCase()).collect(Collectors.toSet());
+        double best = 0.0;
+        for (var proj : profile.getProjects()) {
+            Set<String> techs = new java.util.HashSet<>();
+            if (proj.getTechnologies() != null) {
+                proj.getTechnologies().forEach(t -> techs.add(t.getName().toLowerCase()));
+            }
+            double techOverlap = taskSkills.isEmpty() ? 0 : (double) techs.stream().filter(taskSkills::contains).count() / taskSkills.size();
+            best = Math.max(best, techOverlap * 100);
+        }
+        return best;
+    }
+
+    private double scoreBandwidth(Profile profile) {
+        return bandwidthRepository.findByProfileId(profile.getId())
+                .map(b -> {
+                    double pct = b.getCurrentPct() != null ? b.getCurrentPct().doubleValue() : 100.0;
+                    double available = 100.0 - pct;
+                    if (available < 20) return available * 0.3;
+                    if (available >= 80) return 100.0;
+                    return available;
+                })
+                .orElse(100.0);
+    }
+
+    private double scoreCareerGoal(Profile profile, Task task) {
+        if (profile.getCareerGoals() == null || profile.getCareerGoals().isEmpty()) return 50.0;
+        Set<String> taskSkills = task.getRequirements() == null ? Set.of()
+                : task.getRequirements().stream().map(tr -> tr.getSkill().getName().toLowerCase()).collect(Collectors.toSet());
+        Set<String> taskTitleWords = task.getTitle() != null
+                ? java.util.Arrays.stream(task.getTitle().split("\\s+")).filter(w -> w.length() >= 3).map(String::toLowerCase).collect(Collectors.toSet())
+                : Set.of();
+        double best = 0.0;
+        for (var goal : profile.getCareerGoals()) {
+            String targetRole = goal.getTargetRole() != null ? goal.getTargetRole().toLowerCase() : "";
+            Set<String> goalKeywords = new java.util.HashSet<>(java.util.Arrays.asList(targetRole.split("\\s+")));
+            if (goal.getDesiredSkills() != null) {
+                goalKeywords.addAll(goal.getDesiredSkills().stream().map(String::toLowerCase).collect(Collectors.toSet()));
+            }
+            double base = 60.0;
+            for (String ts : taskSkills) { if (goalKeywords.contains(ts)) { base += 20; break; } }
+            for (String tw : taskTitleWords) { if (goalKeywords.contains(tw)) { base += 20; break; } }
+            best = Math.max(best, Math.min(100.0, base));
+        }
+        return best;
+    }
+
+    private String buildExplanation(User dev, Profile profile, double skillMatch,
+                                      double bandwidth, double careerGoal, Set<String> requiredSkills) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(dev.getFirstName()).append(" ").append(dev.getLastName());
+        sb.append(" is a ");
+        if (skillMatch > 70) sb.append("strong");
+        else if (skillMatch > 50) sb.append("moderate");
+        else sb.append("partial");
+        sb.append(" match for this task. ");
+
+        Set<String> matchedSkills = new java.util.HashSet<>();
+        Set<String> missingSkills = new java.util.HashSet<>();
+        if (profile.getDeveloperSkills() != null) {
+            Set<String> devSkillNames = profile.getDeveloperSkills().stream()
+                    .map(s -> s.getSkill().getName().toLowerCase()).collect(Collectors.toSet());
+            for (String req : requiredSkills) {
+                if (devSkillNames.contains(req)) matchedSkills.add(req);
+                else missingSkills.add(req);
+            }
+        }
+        if (!matchedSkills.isEmpty()) sb.append("Key strengths: ").append(String.join(", ", matchedSkills)).append(". ");
+        if (!missingSkills.isEmpty()) sb.append("Missing: ").append(String.join(", ", missingSkills)).append(". ");
+        if (bandwidth > 70) sb.append("Has good bandwidth availability. ");
+        else if (bandwidth < 30) sb.append("May have limited bandwidth. ");
+        if (careerGoal > 70) sb.append("Aligns well with career goals. ");
+
+        return sb.toString().trim();
+    }
+
+    private String buildConcerns(double skillMatch, double bandwidth, Set<String> requiredSkills, Profile profile) {
+        List<String> concerns = new java.util.ArrayList<>();
+        if (skillMatch < 50) concerns.add("Skill match is below 50%");
+        if (bandwidth < 30) concerns.add("Limited bandwidth availability");
+        if (!requiredSkills.isEmpty() && (profile.getDeveloperSkills() == null || profile.getDeveloperSkills().isEmpty())) {
+            concerns.add("No skills listed on profile");
+        }
+        return concerns.isEmpty() ? null : String.join("; ", concerns);
     }
 }
