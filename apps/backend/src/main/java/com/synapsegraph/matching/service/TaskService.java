@@ -164,6 +164,8 @@ public class TaskService {
                 task.getAssignedTo(),
                 requirements,
                 recommendationStatus,
+                task.getExternalRef(),
+                task.getExternalSource(),
                 task.getCreatedAt()
         );
     }

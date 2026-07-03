@@ -19,6 +19,8 @@ public record TaskResponse(
         UUID assignedTo,
         List<TaskRequirementResponse> requirements,
         String recommendationStatus,
+        String externalRef,
+        String externalSource,
         Instant createdAt
 ) {
 }
