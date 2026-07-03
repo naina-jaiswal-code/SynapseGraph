@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useAuthStore } from '@/lib/stores/authStore'
 import type { ApiResponse, User } from '@/lib/types'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
+const API_BASE_URL = '/api/v1'
 
 function CallbackContent() {
   const searchParams = useSearchParams()

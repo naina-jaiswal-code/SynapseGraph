@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/lib/stores/authStore'
 import type { ApiResponse, AuthTokens, ErrorResponse, PaginatedResponse } from '@/lib/types'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8081/api/v1'
+const BASE_URL = '/api/v1'
 
 export class ApiError extends Error {
   status: number
@@ -41,7 +41,6 @@ async function request<T>(
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
-    mode: 'cors',
     signal: options?.signal,
   })
 
