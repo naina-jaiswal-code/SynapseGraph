@@ -12,7 +12,7 @@ import { IntegrationCard } from '@/components/integration/IntegrationCard'
 import { integrationApi } from '@/lib/api/integration'
 import { ArrowLeft, GitBranch, MessageSquare, Code } from 'lucide-react'
 
-const GOOGLE_OAUTH_URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'}`.replace('/api/v1', '') + '/oauth2/authorization/google'
+const GOOGLE_OAUTH_URL = `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8081/api/v1'}`.replace('/api/v1', '') + '/oauth2/authorization/google'
 
 export default function IntegrationsPage() {
   const router = useRouter()

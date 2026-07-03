@@ -30,7 +30,7 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1'
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8081/api/v1'
 const GOOGLE_OAUTH_URL = `${API_BASE_URL.replace(/\/api\/v1$/, '')}/oauth2/authorization/google`
 
 function GoogleIcon({ className }: { className?: string }) {
