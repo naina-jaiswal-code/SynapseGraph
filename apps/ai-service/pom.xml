@@ -23,6 +23,7 @@
         <springdoc.version>2.6.0</springdoc.version>
         <resilience4j.version>2.2.0</resilience4j.version>
         <jacoco.version>0.8.12</jacoco.version>
+        <onnxruntime.version>1.18.0</onnxruntime.version>
     </properties>
 
     <dependencies>
@@ -46,6 +47,13 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- ONNX Runtime for ML model inference -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>${onnxruntime.version}</version>
         </dependency>
 
         <!-- OpenAPI / Swagger -->

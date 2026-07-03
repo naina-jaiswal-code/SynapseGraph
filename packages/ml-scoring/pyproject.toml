@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "synapsegraph-ml-scoring"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "xgboost>=2.0",
+    "scikit-learn>=1.4",
+    "onnx>=1.16",
+    "onnxmltools>=1.12",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "psycopg2-binary>=2.9",
+]

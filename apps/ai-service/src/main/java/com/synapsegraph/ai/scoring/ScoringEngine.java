@@ -47,9 +47,11 @@ public class ScoringEngine {
     );
 
     private final List<DimensionScorer> scorers;
+    private final GBDTScoringEngine gbdtScoringEngine;
 
-    public ScoringEngine(List<DimensionScorer> scorers) {
+    public ScoringEngine(List<DimensionScorer> scorers, GBDTScoringEngine gbdtScoringEngine) {
         this.scorers = scorers;
+        this.gbdtScoringEngine = gbdtScoringEngine;
     }
 
     public List<ScoringResult> scoreCandidates(
@@ -64,16 +66,25 @@ public class ScoringEngine {
             TaskDetailsDto taskDetails,
             Map<String, Double> customWeights
     ) {
-        log.info("Scoring {} candidates for task '{}'", candidates.size(), taskDetails.title());
-
         Map<String, Double> weights = customWeights != null ? customWeights : DEFAULT_WEIGHTS;
+
+        if (gbdtScoringEngine.isModelLoaded()) {
+            log.info("Using GBDT (ML) scoring for {} candidates", candidates.size());
+            List<ScoringResult> mlResults = gbdtScoringEngine.scoreCandidates(candidates, taskDetails, weights);
+            if (!mlResults.isEmpty()) {
+                return mlResults;
+            }
+            log.warn("GBDT scoring returned empty — falling back to rule-based scoring");
+        }
+
+        log.info("Using rule-based scoring for {} candidates for task '{}'", candidates.size(), taskDetails.title());
 
         List<ScoringResult> results = candidates.stream()
                 .map(candidate -> scoreSingleCandidate(candidate, taskDetails, weights))
                 .sorted(Comparator.comparingDouble(ScoringResult::compositeScore).reversed())
                 .collect(Collectors.toList());
 
-        log.info("Scoring complete. Top candidate score: {}",
+        log.info("Rule-based scoring complete. Top candidate score: {}",
                 results.isEmpty() ? "N/A" : String.format("%.2f", results.get(0).compositeScore()));
 
         return results;
