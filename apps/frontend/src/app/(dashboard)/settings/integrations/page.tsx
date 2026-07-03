@@ -62,11 +62,15 @@ export default function IntegrationsPage() {
       return
     }
     try {
-      await integrationApi.connectJira(jiraUrl, jiraEmail, jiraToken, jiraKey)
+      console.log('Connecting Jira:', { jiraUrl, jiraEmail, jiraKey })
+      const res = await integrationApi.connectJira(jiraUrl, jiraEmail, jiraToken, jiraKey)
+      console.log('Connect response:', res)
       toast.success('Jira connected')
       mutate()
-    } catch {
-      toast.error('Failed to connect Jira')
+    } catch (error: any) {
+      console.error('Jira connect error:', error)
+      const msg = error?.body?.detail || error?.message || 'Failed to connect Jira'
+      toast.error(msg)
     }
   }
 
