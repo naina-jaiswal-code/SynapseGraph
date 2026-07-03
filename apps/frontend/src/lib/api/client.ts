@@ -41,6 +41,7 @@ async function request<T>(
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
+    mode: 'cors',
     signal: options?.signal,
   })
 

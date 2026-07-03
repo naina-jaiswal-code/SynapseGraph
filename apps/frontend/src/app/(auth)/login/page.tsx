@@ -85,8 +85,11 @@ export default function LoginPage() {
       toast.success('Welcome back!')
       router.push('/dashboard')
     } catch (error) {
+      console.error('Login error:', error)
       if (error instanceof ApiError) {
         toast.error(error.body.detail)
+      } else if (error instanceof Error) {
+        toast.error(error.message || 'Login failed')
       } else {
         toast.error('An unexpected error occurred')
       }
