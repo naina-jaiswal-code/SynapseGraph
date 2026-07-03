@@ -86,7 +86,7 @@ class AuthServiceTest {
         void shouldRegisterSuccessfully() {
             // Given
             RegisterRequest request = new RegisterRequest(
-                "newuser@example.com", "Password#123", "John", "Doe");
+                "newuser@example.com", "Password#123", "John", "Doe", null);
             when(userRepository.existsByEmail("newuser@example.com")).thenReturn(false);
             when(roleRepository.findByName(RoleName.DEVELOPER))
                 .thenReturn(Optional.of(developerRole()));
@@ -108,7 +108,7 @@ class AuthServiceTest {
         void shouldThrowWhenEmailExists() {
             // Given
             RegisterRequest request = new RegisterRequest(
-                "existing@example.com", "Password#123", "John", "Doe");
+                "existing@example.com", "Password#123", "John", "Doe", null);
             when(userRepository.existsByEmail("existing@example.com")).thenReturn(true);
 
             // When & Then

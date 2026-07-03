@@ -1,5 +1,6 @@
 package com.synapsegraph.identity.dto;
 
+import com.synapsegraph.identity.domain.RoleName;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,8 @@ public record RegisterRequest(
 
         @NotBlank(message = "Last name is required")
         @Size(max = 100, message = "Last name must not exceed 100 characters")
-        String lastName
+        String lastName,
+
+        RoleName role
 ) {
 }

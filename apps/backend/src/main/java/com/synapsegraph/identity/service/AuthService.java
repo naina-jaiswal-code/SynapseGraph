@@ -73,8 +73,10 @@ public class AuthService {
             throw new BusinessException(ErrorCode.DUPLICATE_ENTITY, "Email already registered");
         }
 
-        Role developerRole = roleRepository.findByName(RoleName.DEVELOPER)
-                .orElseThrow(() -> new EntityNotFoundException("Role", RoleName.DEVELOPER));
+        RoleName requestedRole = request.role() != null ? request.role() : RoleName.DEVELOPER;
+
+        Role role = roleRepository.findByName(requestedRole)
+                .orElseThrow(() -> new EntityNotFoundException("Role", requestedRole));
 
         User user = User.builder().build();
         user.setEmail(request.email());
@@ -84,7 +86,7 @@ public class AuthService {
         user.setStatus(AccountStatus.PENDING_VERIFICATION);
         user.setEmailVerificationToken(UUID.randomUUID());
         user.setEmailVerificationExpiresAt(Instant.now().plus(EMAIL_VERIFICATION_TOKEN_TTL));
-        user.getRoles().add(developerRole);
+        user.getRoles().add(role);
 
         user = userRepository.save(user);
 
