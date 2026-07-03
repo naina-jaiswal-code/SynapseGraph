@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { StatCard } from '@/components/dashboard/StatCard'
 import { TeamMemberTable } from '@/components/dashboard/TeamMemberTable'
 import { analyticsApi, analyticsFullApi } from '@/lib/api/analytics'
+import { useAuthStore } from '@/lib/stores/authStore'
 
 function toPct(v: number): number {
   return v <= 1 ? v * 100 : v
@@ -49,32 +50,44 @@ function EffectivenessBar({
 }
 
 export default function AnalyticsPage() {
+  const { user } = useAuthStore()
+  const isManager = user?.roles?.some((r) => r === 'MANAGER' || r === 'ADMIN')
+
+  const {
+    data: myData,
+    error: myError,
+    isLoading: myLoading,
+  } = useSWR('/analytics/me', () => analyticsFullApi.getMyAnalytics())
+
   const {
     data: teamData,
     error: teamError,
     isLoading: teamLoading,
     mutate: mutateTeam,
-  } = useSWR('/analytics/team', () => analyticsApi.getTeamAnalytics())
+  } = useSWR(isManager ? '/analytics/team' : null, () => analyticsApi.getTeamAnalytics())
 
   const {
     data: recData,
     error: recError,
     isLoading: recLoading,
     mutate: mutateRec,
-  } = useSWR('/analytics/team/recommendation-effectiveness', () =>
+  } = useSWR(isManager ? '/analytics/team/recommendation-effectiveness' : null, () =>
     analyticsFullApi.getRecommendationEffectiveness(),
   )
 
-  const { data: orgData } = useSWR('/analytics/org', () =>
+  const { data: orgData } = useSWR(isManager ? '/analytics/org' : null, () =>
     analyticsFullApi.getOrgAnalytics(),
   )
 
+  const my = myData?.data
   const team = teamData?.data
   const rec = recData?.data
   const org = orgData?.data
 
-  const error = teamError ?? recError
-  const isLoading = (teamLoading && !teamData) || (recLoading && !recData)
+  const error = isManager ? (teamError ?? recError) : myError
+  const isLoading = isManager
+    ? (teamLoading && !teamData) || (recLoading && !recData)
+    : myLoading && !myData
 
   if (error) {
     return (
@@ -97,6 +110,73 @@ export default function AnalyticsPage() {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (!isManager) {
+    return (
+      <div className="space-y-8">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/dashboard">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">My Analytics</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your assignment history and profile insights
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            label="Profile Completeness"
+            value={`${Math.round(my?.profileCompletenessPct ?? 0)}%`}
+            icon={Target}
+          />
+          <StatCard
+            label="Total Assignments"
+            value={my?.totalAssignments ?? 0}
+            icon={Briefcase}
+          />
+          <StatCard
+            label="Completed"
+            value={my?.completedAssignments ?? 0}
+            icon={CheckCircle2}
+          />
+          <StatCard
+            label="Rec Match Rate"
+            value={`${Math.round(toPct(my?.recommendationMatchRate ?? 0))}%`}
+            icon={TrendingUp}
+          />
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Assignment Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Active Assignments</span>
+              <span className="font-semibold tabular-nums">{my?.activeAssignments ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Completed Assignments</span>
+              <span className="font-semibold tabular-nums">{my?.completedAssignments ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Total Assignments</span>
+              <span className="font-semibold tabular-nums">{my?.totalAssignments ?? 0}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Recommendation Match Rate</span>
+              <span className="font-semibold tabular-nums">{Math.round(toPct(my?.recommendationMatchRate ?? 0))}%</span>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     )
   }
