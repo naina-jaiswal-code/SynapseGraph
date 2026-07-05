@@ -50,7 +50,6 @@ export default function IntegrationsPage() {
       setSyncing(null)
     }
   }
-  }
 
   const handleGithubDisconnect = async () => {
     try {

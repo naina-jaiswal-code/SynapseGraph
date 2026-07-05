@@ -238,8 +238,11 @@ export interface Task {
   startDate: string | null
   deadline: string | null
   estimatedDurationDays: number | null
+  assignedTo: string | null
   requirements: TaskRequirement[]
   recommendationStatus: RecommendationStatus
+  externalRef: string | null
+  externalSource: string | null
   createdAt: string
 }
 

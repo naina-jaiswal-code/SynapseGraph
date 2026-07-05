@@ -30,7 +30,7 @@ export default function RecommendationsPage() {
 
   const tasks = (data.data as unknown as { content?: Task[] }).content ?? (Array.isArray(data.data) ? data.data as unknown as Task[] : [])
   const tasksWithRecs = tasks.filter(
-    (t) => t.recommendationStatus === 'GENERATED' || t.recommendationStatus === 'COMPLETED' || t.recommendationStatus === 'SHORTLISTED'
+    (t) => t.recommendationStatus === 'GENERATED' || t.recommendationStatus === 'SHORTLISTED' || t.recommendationStatus === 'ACCEPTED'
   )
 
   return (

@@ -11,6 +11,7 @@ import {
   Settings,
   Brain,
   Bell,
+  KanbanSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils/cn'
 
@@ -23,6 +24,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'My Profile', href: '/profile', icon: User },
+  { label: 'Sprint Board', href: '/sprint-board', icon: KanbanSquare },
   { label: 'Tasks', href: '/tasks', icon: Briefcase },
   { label: 'Recommendations', href: '/recommendations', icon: Sparkles },
   { label: 'Analytics', href: '/analytics', icon: BarChart3 },
