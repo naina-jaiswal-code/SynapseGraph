@@ -84,6 +84,25 @@ const mocks = vi.hoisted(() => {
   return { teamResponse, workloadResponse, skillResponse }
 })
 
+vi.mock('@/lib/stores/authStore', () => ({
+  useAuthStore: () => ({
+    user: {
+      id: 'manager-1',
+      email: 'manager@test.com',
+      firstName: 'Manager',
+      lastName: 'User',
+      roles: ['MANAGER'],
+      status: 'ACTIVE',
+    },
+    accessToken: 'mock-token',
+    refreshToken: 'mock-refresh',
+    isAuthenticated: true,
+    setAuth: vi.fn(),
+    clearAuth: vi.fn(),
+    setUser: vi.fn(),
+  }),
+}))
+
 vi.mock('swr', () => ({
   default: vi.fn((key: string) => {
     if (key === '/analytics/team') {
