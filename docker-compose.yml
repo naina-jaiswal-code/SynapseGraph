@@ -87,6 +87,8 @@ services:
       AI_SERVICE_URL: http://ai-service:8000
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-dummy-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-dummy-google-client-secret}
       MAIL_HOST: mailhog
       MAIL_PORT: 1025
     ports:
