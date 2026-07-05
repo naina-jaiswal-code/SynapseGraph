@@ -1,0 +1,41 @@
+# CI-only override: small model + dedicated pull sidecar so integration tests
+# run reliably on CPU-only GitHub runners. Applied by integration-tests.yml via
+# `docker compose -f docker-compose.yml -f docker-compose.ci.yml ...`.
+#
+# Local dev keeps docker-compose.yml alone (qwen2.5:14b on a GPU box), while CI
+# swaps in qwen2.5:0.5b (397 MB, ~5s to pull on CPU) and a one-shot puller that
+# guarantees the model is present before ai-service starts making requests.
+
+services:
+  ollama:
+    environment:
+      OLLAMA_KEEP_ALIVE: 0
+      OLLAMA_MAX_LOADED_MODELS: 1
+
+  # One-shot container that talks to the running ollama server over the
+  # network and asks IT to pull the tiny model into its own volume. It then
+  # exits; ai-service depends on it completing successfully
+  # (service_completed_successfully) so it never sees a 404 on /api/generate.
+  ollama-puller:
+    image: ollama/ollama:latest
+    container_name: sg-ollama-puller
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "qwen2.5:0.5b"]
+    networks:
+      - sg-network
+    restart: "no"
+
+  ai-service:
+    depends_on:
+      redis:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      ollama-puller:
+        condition: service_completed_successfully
+    environment:
+      OLLAMA_MODEL: qwen2.5:0.5b

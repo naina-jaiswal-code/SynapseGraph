@@ -1,4 +1,4 @@
-name: Integration Tests
+﻿name: Integration Tests
 
 on:
   pull_request:
@@ -10,26 +10,44 @@ jobs:
   integration:
     name: Docker Compose Integration
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Create .env
         run: cp .env.example .env
       - name: Build and start services
-        run: docker compose up -d --build
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+      - name: Wait for ollama-puller to finish pulling the model
+        run: |
+          timeout 300 bash -c '
+            while [ -z "$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)" ] || \
+                  [ "$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)" = "running" ]; do
+              echo "ollama-puller status: $(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null || echo 'not yet created')"
+              sleep 5
+            done
+            STATUS=$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)
+            EXIT=$(docker inspect -f "{{.State.ExitCode}}" sg-ollama-puller 2>/dev/null)
+            echo "ollama-puller final status=$STATUS exit=$EXIT"
+            if [ "$STATUS" != "exited" ] || [ "$EXIT" != "0" ]; then
+              echo "::error::ollama-puller did not complete successfully"
+              docker logs sg-ollama-puller || true
+              exit 1
+            fi
+          '
       - name: Wait for backend health
         run: |
-          timeout 120 bash -c 'while ! curl -sf http://localhost:8080/actuator/health; do sleep 2; done'
+          timeout 180 bash -c 'while ! curl -sf http://localhost:8080/actuator/health; do sleep 2; done'
       - name: Wait for AI service health
         run: |
-          timeout 60 bash -c 'while ! curl -sf http://localhost:8000/actuator/health; do sleep 2; done'
+          timeout 120 bash -c 'while ! curl -sf http://localhost:8000/actuator/health; do sleep 2; done'
       - name: Run API smoke tests
         run: |
           curl -sf http://localhost:8080/actuator/health | grep -q "UP"
-          echo "Backend health check passed"
+          curl -sf http://localhost:8000/actuator/health | grep -q "UP"
+          echo "Backend + AI service health checks passed"
       - name: View logs on failure
         if: failure()
-        run: docker compose logs
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml logs
       - name: Tear down
         if: always()
-        run: docker compose down -v
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml down -v
