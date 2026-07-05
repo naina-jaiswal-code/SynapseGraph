@@ -73,6 +73,16 @@ public class SlackIntegrationService {
     }
 
     public void sendNotification(UUID userId, String title, String message) {
+        sendRichNotification(userId, title, message, null, null, null);
+    }
+
+    public void sendAssignmentNotification(UUID userId, String title, String message,
+                                            UUID taskId, UUID assignmentId, String developerName) {
+        sendRichNotification(userId, title, message, taskId, assignmentId, developerName);
+    }
+
+    private void sendRichNotification(UUID userId, String title, String message,
+                                      UUID taskId, UUID assignmentId, String developerName) {
         try {
             Integration integration = integrationRepository
                     .findByUserIdAndProvider(userId, IntegrationProvider.SLACK)
@@ -90,18 +100,42 @@ public class SlackIntegrationService {
                 return;
             }
 
-            Map<String, Object> payload = Map.of(
-                    "blocks", java.util.List.of(
-                            Map.of("type", "header",
-                                    "text", Map.of("type", "plain_text", "text", title)),
-                            Map.of("type", "section",
-                                    "text", Map.of("type", "mrkdwn", "text", message)),
-                            Map.of("type", "context",
-                                    "elements", java.util.List.of(
-                                            Map.of("type", "mrkdwn",
-                                                    "text", ":robot_face: Sent from *SynapseGraph*")))
-                    )
-            );
+            java.util.List<Map<String, Object>> blocks = new java.util.ArrayList<>();
+            blocks.add(Map.of("type", "header",
+                    "text", Map.of("type", "plain_text", "text", title)));
+            blocks.add(Map.of("type", "section",
+                    "text", Map.of("type", "mrkdwn", "text", message)));
+
+            if (taskId != null && assignmentId != null) {
+                blocks.add(Map.of(
+                        "type", "actions",
+                        "elements", java.util.List.of(
+                                Map.of(
+                                        "type", "button",
+                                        "text", Map.of("type", "plain_text", "text", "Accept", "emoji", true),
+                                        "style", "primary",
+                                        "value", "accept:" + taskId + ":" + assignmentId,
+                                        "action_id", "sg_accept_" + assignmentId
+                                ),
+                                Map.of(
+                                        "type", "button",
+                                        "text", Map.of("type", "plain_text", "text", "Decline", "emoji", true),
+                                        "style", "danger",
+                                        "value", "decline:" + taskId + ":" + assignmentId,
+                                        "action_id", "sg_decline_" + assignmentId
+                                )
+                        )
+                ));
+            }
+
+            blocks.add(Map.of("type", "context",
+                    "elements", java.util.List.of(
+                            Map.of("type", "mrkdwn",
+                                    "text", ":robot_face: Sent from *SynapseGraph*" +
+                                            (developerName != null ? " | Developer: *" + developerName + "*" : ""))
+                    )));
+
+            Map<String, Object> payload = Map.of("blocks", blocks);
 
             restClient.post()
                     .uri(meta.webhookUrl())

@@ -5,6 +5,11 @@ import com.synapsegraph.common.exception.EntityNotFoundException;
 import com.synapsegraph.common.exception.ErrorCode;
 import com.synapsegraph.identity.domain.User;
 import com.synapsegraph.identity.repository.UserRepository;
+import com.synapsegraph.integration.domain.Integration;
+import com.synapsegraph.integration.domain.IntegrationProvider;
+import com.synapsegraph.integration.repository.IntegrationRepository;
+import com.synapsegraph.integration.service.GithubIntegrationService;
+import com.synapsegraph.integration.service.SlackIntegrationService;
 import com.synapsegraph.matching.domain.Assignment;
 import com.synapsegraph.matching.domain.AssignmentStatus;
 import com.synapsegraph.matching.domain.Task;
@@ -49,6 +54,9 @@ public class AssignmentService {
     private final RecommendationRepository recommendationRepository;
     private final TaskService taskService;
     private final NotificationService notificationService;
+    private final GithubIntegrationService githubService;
+    private final IntegrationRepository integrationRepository;
+    private final SlackIntegrationService slackService;
 
     public AssignmentService(AssignmentRepository assignmentRepository,
                              TaskRepository taskRepository,
@@ -57,7 +65,10 @@ public class AssignmentService {
                              ProfileRepository profileRepository,
                              RecommendationRepository recommendationRepository,
                              TaskService taskService,
-                             @Lazy NotificationService notificationService) {
+                             @Lazy NotificationService notificationService,
+                             @Lazy GithubIntegrationService githubService,
+                             IntegrationRepository integrationRepository,
+                             @Lazy SlackIntegrationService slackService) {
         this.assignmentRepository = assignmentRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
@@ -66,6 +77,9 @@ public class AssignmentService {
         this.recommendationRepository = recommendationRepository;
         this.taskService = taskService;
         this.notificationService = notificationService;
+        this.githubService = githubService;
+        this.integrationRepository = integrationRepository;
+        this.slackService = slackService;
     }
 
     public AssignmentResponse createAssignment(UUID taskId, UUID managerId, AssignmentRequest request) {
@@ -99,6 +113,13 @@ public class AssignmentService {
                     "New assignment request",
                     "You have been assigned to '" + task.getTitle() + "'",
                     null);
+            slackService.sendAssignmentNotification(
+                    request.developerId(),
+                    "New Assignment Request",
+                    "You have been assigned to *" + task.getTitle() + "*\n" +
+                            (request.message() != null ? request.message() + "\n" : "") +
+                            "Accept or decline below:",
+                    taskId, assignment.getId(), null);
         } catch (Exception e) {
             log.warn("Failed to send assignment request notification: {}", e.getMessage());
         }
@@ -135,6 +156,30 @@ public class AssignmentService {
 
         taskService.assignTask(assignment.getTask().getId(), developerId);
         recalculateBandwidth(developerId);
+
+        try {
+            Task task = assignment.getTask();
+            if (task.getExternalRef() != null && "GITHUB".equals(task.getExternalSource())) {
+                Integration githubIntegration = integrationRepository
+                        .findByUserIdAndProvider(developerId, IntegrationProvider.GITHUB)
+                        .orElse(null);
+                if (githubIntegration != null && githubIntegration.isConnected()) {
+                    String githubUsername = githubIntegration.getMetadata();
+                    if (githubUsername != null) {
+                        com.fasterxml.jackson.databind.JsonNode meta =
+                                new com.fasterxml.jackson.databind.ObjectMapper().readTree(githubUsername);
+                        String username = meta.path("username").asText("");
+                        if (!username.isEmpty()) {
+                            githubService.assignIssue(developerId, task.getExternalRef(), username);
+                            log.info("GitHub issue {} auto-assigned to {}", task.getExternalRef(), username);
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to auto-assign GitHub issue: {}", e.getMessage());
+        }
+
         log.info("Assignment {} accepted by developer {}", assignmentId, developerId);
         return toSingleResponse(assignment);
     }

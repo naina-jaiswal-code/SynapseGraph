@@ -44,6 +44,7 @@ public class SecurityConfig {
             "/api/v1/auth/oauth2/**",
             "/oauth2/**",
             "/login/**",
+            "/api/v1/webhooks/**",
             "/actuator/**",
             "/swagger-ui/**",
             "/v3/api-docs/**"

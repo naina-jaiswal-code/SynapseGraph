@@ -319,6 +319,54 @@ public class GithubIntegrationService {
                 .toList();
     }
 
+    public void assignIssue(UUID userId, String externalRef, String githubUsername) {
+        log.info("Assigning GitHub issue {} to @{} for user {}", externalRef, githubUsername, userId);
+
+        Integration integration = integrationRepository
+                .findByUserIdAndProvider(userId, IntegrationProvider.GITHUB)
+                .orElse(null);
+
+        if (integration == null || !integration.isConnected()) {
+            log.debug("GitHub not connected for user {} — skipping issue assignment", userId);
+            return;
+        }
+
+        String accessToken = integration.getAccessToken();
+
+        String[] parts = externalRef.split("#");
+        if (parts.length != 2) {
+            log.warn("Cannot parse GitHub issue ref: {}", externalRef);
+            return;
+        }
+
+        String repoName = parts[0];
+        int issueNumber;
+        try {
+            issueNumber = Integer.parseInt(parts[1]);
+        } catch (NumberFormatException e) {
+            log.warn("Cannot parse GitHub issue number from: {}", externalRef);
+            return;
+        }
+
+        try {
+            String issueUrl = GITHUB_API_BASE + "/repos/" + repoName + "/issues/" + issueNumber;
+            Map<String, Object> assignBody = Map.of("assignees", java.util.List.of(githubUsername));
+
+            restClient.patch()
+                    .uri(issueUrl)
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(assignBody)
+                    .retrieve()
+                    .toBodilessEntity();
+
+            log.info("GitHub issue {}#{} assigned to @{}", repoName, issueNumber, githubUsername);
+        } catch (Exception e) {
+            log.error("Failed to assign GitHub issue {}: {}", externalRef, e.getMessage());
+        }
+    }
+
     public void disconnect(UUID userId) {
         Integration integration = integrationRepository
                 .findByUserIdAndProvider(userId, IntegrationProvider.GITHUB)
