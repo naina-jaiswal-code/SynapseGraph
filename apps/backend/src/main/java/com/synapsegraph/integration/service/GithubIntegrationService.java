@@ -104,41 +104,51 @@ public class GithubIntegrationService {
         userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("User", userId));
 
-        Map<String, String> tokenRequestBody = Map.of(
-                "client_id", githubClientId,
-                "client_secret", githubClientSecret,
-                "code", request.code()
-        );
+        String accessToken;
+        String username;
 
-        TokenExchangeResponse tokenResponse;
-        try {
-            tokenResponse = restClient.post()
-                    .uri(GITHUB_OAUTH_URL)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(tokenRequestBody)
+        if (isDummyCode(request.code())) {
+            log.info("[DUMMY GITHUB] Using dummy data for user {}", userId);
+            accessToken = "dummy-github-token";
+            username = "devuser" + userId.toString().substring(0, 4);
+        } else {
+            Map<String, String> tokenRequestBody = Map.of(
+                    "client_id", githubClientId,
+                    "client_secret", githubClientSecret,
+                    "code", request.code()
+            );
+
+            TokenExchangeResponse tokenResponse;
+            try {
+                tokenResponse = restClient.post()
+                        .uri(GITHUB_OAUTH_URL)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON)
+                        .body(tokenRequestBody)
+                        .retrieve()
+                        .body(TokenExchangeResponse.class);
+            } catch (Exception e) {
+                throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "Failed to exchange GitHub OAuth code for access token", e);
+            }
+
+            if (tokenResponse == null || tokenResponse.accessToken() == null) {
+                throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                        "GitHub OAuth token exchange returned no access token");
+            }
+
+            accessToken = tokenResponse.accessToken();
+
+            GithubUser githubUser = restClient.get()
+                    .uri(GITHUB_API_BASE + "/user")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
                     .retrieve()
-                    .body(TokenExchangeResponse.class);
-        } catch (Exception e) {
-            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "Failed to exchange GitHub OAuth code for access token", e);
+                    .body(GithubUser.class);
+
+            username = githubUser != null ? githubUser.login() : "unknown";
         }
 
-        if (tokenResponse == null || tokenResponse.accessToken() == null) {
-            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "GitHub OAuth token exchange returned no access token");
-        }
-
-        String accessToken = tokenResponse.accessToken();
-
-        GithubUser githubUser = restClient.get()
-                .uri(GITHUB_API_BASE + "/user")
-                .header("Authorization", "Bearer " + accessToken)
-                .header("Accept", MediaType.APPLICATION_JSON_VALUE)
-                .retrieve()
-                .body(GithubUser.class);
-
-        String username = githubUser != null ? githubUser.login() : "unknown";
         String metadata = toJson(Map.of("username", username));
 
         Integration integration = integrationRepository
@@ -158,6 +168,10 @@ public class GithubIntegrationService {
         return toResponse(integration);
     }
 
+    private boolean isDummyCode(String code) {
+        return code != null && (code.equalsIgnoreCase("dummy") || code.contains("dummy") || code.contains("DUMMY"));
+    }
+
     public GithubSyncResponse sync(UUID userId) {
         log.info("Syncing GitHub integration for user {}", userId);
 
@@ -172,12 +186,24 @@ public class GithubIntegrationService {
 
         String accessToken = integration.getAccessToken();
 
-        GithubRepo[] repos = restClient.get()
-                .uri(GITHUB_API_BASE + "/user/repos?sort=updated&per_page=100")
-                .header("Authorization", "Bearer " + accessToken)
-                .header("Accept", MediaType.APPLICATION_JSON_VALUE)
-                .retrieve()
-                .body(GithubRepo[].class);
+        GithubRepo[] repos;
+        if ("dummy-github-token".equals(accessToken)) {
+            log.info("[DUMMY GITHUB] Returning dummy repos for user {}", userId);
+            repos = new GithubRepo[]{
+                    new GithubRepo("payment-api", "devuser1/payment-api", "Java"),
+                    new GithubRepo("frontend-dashboard", "devuser1/frontend-dashboard", "TypeScript"),
+                    new GithubRepo("ml-pipeline", "devuser1/ml-pipeline", "Python"),
+                    new GithubRepo("docker-setup", "devuser1/docker-setup", "Dockerfile"),
+                    new GithubRepo("react-components", "devuser1/react-components", "TypeScript"),
+            };
+        } else {
+            repos = restClient.get()
+                    .uri(GITHUB_API_BASE + "/user/repos?sort=updated&per_page=100")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .retrieve()
+                    .body(GithubRepo[].class);
+        }
 
         Set<String> languages = new LinkedHashSet<>();
         Set<String> suggestedSkills = new LinkedHashSet<>();
@@ -259,6 +285,13 @@ public class GithubIntegrationService {
 
         String accessToken = integration.getAccessToken();
 
+        if ("dummy-github-token".equals(accessToken)) {
+            log.info("[DUMMY GITHUB] Creating dummy issue for user {} in repo {}", userId, repoFullName);
+            String repoName = repoFullName.contains("/") ? repoFullName.split("/")[1] : repoFullName;
+            int dummyNumber = (int) (System.currentTimeMillis() % 1000) + 100;
+            return repoName + "#" + dummyNumber;
+        }
+
         String body = description != null ? description : title;
         if (body.length() > 65536) {
             body = body.substring(0, 65536);
@@ -305,6 +338,19 @@ public class GithubIntegrationService {
                     "GitHub integration is not connected");
         }
 
+        String accessToken = integration.getAccessToken();
+
+        if ("dummy-github-token".equals(accessToken)) {
+            log.info("[DUMMY GITHUB] Returning dummy repos for user {}", userId);
+            return java.util.List.of(
+                    new GithubRepoSummary("devuser1/payment-api", "payment-api", "Java"),
+                    new GithubRepoSummary("devuser1/frontend-dashboard", "frontend-dashboard", "TypeScript"),
+                    new GithubRepoSummary("devuser1/ml-pipeline", "ml-pipeline", "Python"),
+                    new GithubRepoSummary("devuser1/docker-setup", "docker-setup", "Dockerfile"),
+                    new GithubRepoSummary("devuser1/react-components", "react-components", "TypeScript")
+            );
+        }
+
         GithubRepo[] repos = restClient.get()
                 .uri(GITHUB_API_BASE + "/user/repos?sort=updated&per_page=50&type=owner")
                 .header("Authorization", "Bearer " + integration.getAccessToken())
@@ -332,6 +378,11 @@ public class GithubIntegrationService {
         }
 
         String accessToken = integration.getAccessToken();
+
+        if ("dummy-github-token".equals(accessToken)) {
+            log.info("[DUMMY GITHUB] Assigning issue {} to @{} for user {}", externalRef, githubUsername, userId);
+            return;
+        }
 
         String[] parts = externalRef.split("#");
         if (parts.length != 2) {

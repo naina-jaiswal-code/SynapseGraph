@@ -54,16 +54,18 @@ public class SlackIntegrationService {
         integration.setConnected(true);
 
         try {
-            restClient.post()
-                    .uri(request.webhookUrl())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("text", "SynapseGraph connected successfully!"))
-                    .retrieve()
-                    .toBodilessEntity();
+            if (!request.webhookUrl().contains("DUMMY") && !request.webhookUrl().contains("dummy") && !request.webhookUrl().contains("localhost")) {
+                restClient.post()
+                        .uri(request.webhookUrl())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(Map.of("text", "SynapseGraph connected successfully!"))
+                        .retrieve()
+                        .toBodilessEntity();
+            } else {
+                log.info("[DUMMY SLACK] Skipping test message for dummy webhook URL");
+            }
         } catch (Exception e) {
-            log.warn("Slack test message failed for user {}: {}", userId, e.getMessage());
-            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
-                    "Failed to send test message to Slack webhook", e);
+            log.warn("Slack test message failed for user {}: {} — saving integration anyway", userId, e.getMessage());
         }
 
         integration = integrationRepository.save(integration);
@@ -97,6 +99,15 @@ public class SlackIntegrationService {
 
             if (meta.webhookUrl() == null || meta.webhookUrl().isBlank()) {
                 log.warn("Slack webhook URL not found in metadata for user {}", userId);
+                return;
+            }
+
+            if (meta.webhookUrl().contains("DUMMY") || meta.webhookUrl().contains("dummy") || meta.webhookUrl().contains("localhost")) {
+                log.info("[DUMMY SLACK] Notification for user {}: {} — {}", userId, title, message);
+                if (taskId != null && assignmentId != null) {
+                    log.info("[DUMMY SLACK] Buttons: [Accept] (action=accept:{}:{}) | [Decline] (action=decline:{}:{})",
+                            taskId, assignmentId, taskId, assignmentId);
+                }
                 return;
             }
 

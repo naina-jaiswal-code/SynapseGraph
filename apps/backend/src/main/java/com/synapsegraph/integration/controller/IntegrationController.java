@@ -50,7 +50,7 @@ public class IntegrationController {
     }
 
     @PostMapping("/github/connect")
-    @PreAuthorize("hasRole('DEVELOPER')")
+    @PreAuthorize("hasAnyRole('DEVELOPER','MANAGER','ADMIN')")
     public ApiResponse<IntegrationResponse> connectGithub(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody GithubConnectRequest request) {
@@ -115,7 +115,7 @@ public class IntegrationController {
     }
 
     @PostMapping("/slack/connect")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','DEVELOPER')")
     public ApiResponse<IntegrationResponse> connectSlack(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody SlackConnectRequest request) {
@@ -123,7 +123,7 @@ public class IntegrationController {
     }
 
     @DeleteMapping("/slack")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN','DEVELOPER')")
     public ApiResponse<Void> disconnectSlack(@AuthenticationPrincipal UserPrincipal principal) {
         slackService.disconnect(principal.getId());
         return ApiResponse.success(null);
