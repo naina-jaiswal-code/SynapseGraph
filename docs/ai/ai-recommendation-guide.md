@@ -41,7 +41,7 @@ graph LR
         AI3[Return Ranked]
         GBDT[GBDT Model - ONNX]
         Scorers[6 Dimension Scorers]
-        LLM[LLM - Ollama/Mock]
+        LLM[LLM - Ollama / OpenAI / Anthropic / Mock]
         AI1 --> GBDT
         AI1 --> Scorers
         AI2 --> LLM
@@ -461,13 +461,23 @@ python packages/ml-scoring/training/train.py \
 ### AI Service (`application.yml`)
 ```yaml
 ai:
-  provider: mock          # mock | ollama
+  provider: mock          # mock | ollama | openai | anthropic
   model:
     path: models/gbdt_scoring.onnx   # ONNX model path
   ollama:
     base-url: http://ollama:11434
     model: qwen2.5:14b
     timeout: 30s
+  openai:
+    base-url: https://api.openai.com
+    api-key: ${OPENAI_API_KEY:}
+    model: gpt-4o
+    timeout: 60s
+  anthropic:
+    base-url: https://api.anthropic.com
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-sonnet-4-20250514
+    timeout: 60s
   backend:
     api-url: http://localhost:8080/api/v1
 ```

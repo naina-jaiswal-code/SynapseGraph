@@ -23,28 +23,59 @@ SynapseGraph uses Machine Learning and Large Language Models to intelligently ma
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         SynapseGraph Platform                       │
-│                                                                     │
-│  ┌─────────────┐    ┌─────────────┐    ┌─────────────────────────┐  │
-│  │  Frontend    │    │  Backend    │    │  AI Service              │  │
-│  │  (Next.js 14)│    │  (Spring    │    │  (Spring Boot)           │  │
-│  │              │    │  Boot 3.3)  │    │                          │  │
-│  │  - Dashboard │───▶│            │───▶│  ┌──────────────────┐   │  │
-│  │  - Profiles  │    │  - Auth    │    │  │  GBDT Scoring    │   │  │
-│  │  - Tasks     │◀───│  - Tasks   │◀───│  │  Engine (XGBoost │   │  │
-│  │  - Recs      │    │  - Profiles│    │  │  via ONNX)       │   │  │
-│  │  - Analytics │    │  - Match   │    │  └──────────────────┘   │  │
-│  │  - Integr.   │    │  - Notif   │    │  ┌──────────────────┐   │  │
-│  │              │    │  - Analytics│   │  │  LLM Explanation  │   │  │
-│  └─────────────┘    └─────────────┘    │  │  Generator       │   │  │
-│                         │              │  │  (Ollama/OpenAI)  │   │  │
-│                    ┌────┴────┐         │  └──────────────────┘   │  │
-│                    │PostgreSQL│        └─────────────────────────┘  │
-│                    │Redis    │                                         │
-│                    └─────────┘                                        │
-└─────────────────────────────────────────────────────────────────────┘
+### System Overview
+
+```mermaid
+graph TB
+    subgraph Frontend["Frontend — Next.js 14"]
+        FE[Dashboard, Profiles, Tasks,<br/>Recommendations, Analytics, Integrations]
+    end
+
+    subgraph Backend["Backend — Spring Boot 3.3"]
+        AUTH[Auth & JWT]
+        TASKS[Task Management]
+        PROFILES[Profile Service]
+        MATCH[Matching & Assignment]
+        NOTIF[Notification Service]
+        ANALYTICS[Analytics]
+        INTEG[Integrations<br/>Slack, GitHub, Jira]
+    end
+
+    subgraph AIService["AI Service — Spring Boot 3.3"]
+        PIPELINE[Recommendation Pipeline]
+        GBDT[GBDT Scoring Engine<br/>XGBoost via ONNX]
+        SCORERS[6 Dimension Scorers]
+        LLM[LLM Explanation Generator]
+        CLIENTS[LlmClientFactory]
+        OLLAMA[Ollama Client<br/>Local, Free]
+        OPENAI[OpenAI Client<br/>GPT-4o]
+        ANTHROPIC[Anthropic Client<br/>Claude Sonnet]
+        MOCK[Mock Client<br/>Fallback]
+    end
+
+    subgraph Data["Data Layer"]
+        PG[(PostgreSQL 16)]
+        RD[(Redis 7.2)]
+    end
+
+    FE -->|/api/v1/*| Backend
+    Backend -->|HTTP| PIPELINE
+    PIPELINE --> GBDT
+    PIPELINE --> SCORERS
+    PIPELINE --> LLM
+    LLM --> CLIENTS
+    CLIENTS --> OLLAMA
+    CLIENTS --> OPENAI
+    CLIENTS --> ANTHROPIC
+    CLIENTS --> MOCK
+    Backend --> PG
+    Backend --> RD
+    AIService --> PG
+
+    style Frontend fill:#e1f5fe,stroke:#0288d1
+    style Backend fill:#e8f5e9,stroke:#388e3c
+    style AIService fill:#fff3e0,stroke:#f57c00
+    style Data fill:#f3e5f5,stroke:#7b1fa2
 ```
 
 ### Three Services
@@ -53,7 +84,7 @@ SynapseGraph uses Machine Learning and Large Language Models to intelligently ma
 |---------|------|------|------|
 | **Frontend** | 3002 | Next.js 14, React 18, TypeScript, Tailwind, shadcn/ui | User interface for managers and developers |
 | **Backend** | 8081 | Spring Boot 3.3, Java 21, JPA/Hibernate, Flyway | Core API, auth, task management, notifications, analytics |
-| **AI Service** | 8000 | Spring Boot 3.3, ONNX Runtime, Ollama | ML scoring + LLM explanations |
+| **AI Service** | 8000 | Spring Boot 3.3, ONNX Runtime, Resilience4j | ML scoring + LLM explanations |
 
 ### Data Layer
 
@@ -61,45 +92,49 @@ SynapseGraph uses Machine Learning and Large Language Models to intelligently ma
 |-------|------|---------|
 | PostgreSQL 16 | Primary database | Users, profiles, tasks, recommendations, assignments, notifications |
 | Redis 7.2 | Cache + rate limiting | Rate limiting, session data, caching |
-| Ollama | Local LLM server | Runs Qwen2.5:14b for explanation generation (free, offline) |
 
 ---
 
 ## AI/ML Pipeline — How Recommendations Work
 
-### Overview
+### End-to-End Flow
 
-```
-Manager creates task with required skills
-        │
-        ▼
-Backend triggers recommendation generation (async)
-        │
-        ▼
-AI Service fetches all developer profiles from backend
-        │
-        ▼
-┌─────────────────────────────────────────────┐
-│         For each developer:                  │
-│                                              │
-│  1. ML scores 18 features via XGBoost       │
-│  2. 6 dimension scores computed              │
-│  3. Composite score = ML probability (0-100)│
-│  4. Confidence level determined              │
-│  5. LLM generates explanation in plain text  │
-└─────────────────────────────────────────────┘
-        │
-        ▼
-Ranked list returned to backend, persisted, manager notified
-        │
-        ▼
-Manager reviews: shortlist / accept / reject / override
-        │
-        ▼
-Feedback stored → used to retrain ML model
+```mermaid
+flowchart TD
+    A["Manager creates task with<br/>required skills & complexity"] --> B["Backend triggers<br/>recommendation generation (async)"]
+    B --> C["AI Service fetches<br/>all developer profiles from backend"]
+    C --> D{"For each developer"}
+
+    D --> E["ML scores 18 features<br/>via XGBoost GBDT (ONNX)"]
+    D --> F["6 dimension scores computed<br/>skill, experience, interest,<br/>bandwidth, career, historical"]
+    E --> G["Composite score =<br/>ML probability (0-100)"]
+    F --> G
+    G --> H["Confidence level determined<br/>HIGH / MEDIUM / LOW"]
+    H --> I["LLM generates explanation<br/>in plain English"]
+    I --> J["Ranked list returned to backend,<br/>persisted, manager notified"]
+    J --> K["Manager reviews:<br/>shortlist / accept / reject / override"]
+    K --> L["Feedback stored in DB"]
+    L --> M["Retrain GBDT model<br/>learns from real outcomes"]
+    M --> |"next iteration"| A
+
+    style A fill:#e3f2fd,stroke:#1565c0
+    style E fill:#fff3e0,stroke:#ef6c00
+    style I fill:#f3e5f5,stroke:#6a1b9a
+    style L fill:#e8f5e9,stroke:#2e7d32
+    style M fill:#fce4ec,stroke:#c62828
 ```
 
 ### The Six Scoring Dimensions
+
+```mermaid
+pie title Scoring Weights
+    "Skill Match (40%)" : 40
+    "Experience Relevance (20%)" : 20
+    "Interest Alignment (15%)" : 15
+    "Bandwidth Availability (10%)" : 10
+    "Career Goal Alignment (10%)" : 10
+    "Historical Performance (5%)" : 5
+```
 
 | Dimension | Weight | What It Measures |
 |-----------|--------|-----------------|
@@ -135,44 +170,128 @@ The ML model replaces a fixed linear formula with a learned model that captures 
 
 **Training data sources:**
 - **Synthetic** (5000 samples) — bootstraps the model with no DB data needed
-- **Real** — loads historical assignment outcomes from PostgreSQL (label = 1 if completed with rating ≥ 3, label = 0 if declined/cancelled/low rating)
+- **Real** — loads historical assignment outcomes from PostgreSQL (label = 1 if completed with rating >= 3, label = 0 if declined/cancelled/low rating)
 
 **Inference:** ONNX Runtime in Java — the trained model is exported as `.onnx` and loaded at AI service startup. All candidates are scored in a single batch inference call.
 
 **Retraining:** When managers accept/reject/override recommendations, the feedback is stored. Running `train.py` with `--db-url` retrains the model on real outcomes, making it smarter over time.
 
-### LLM Explanations
+> **Deep dive:** See [AI Recommendation Guide](docs/ai/ai-recommendation-guide.md) for the full architecture, scoring formulas, training pipeline, and LLM prompt engineering details.
 
-After ML scoring, the LLM (Ollama/Qwen2.5 locally, or OpenAI/Anthropic in production) generates a human-readable explanation for each top candidate:
+---
 
-**LLM receives:**
-- Task title, description, required skills
-- Developer name, title, skills, recent projects, career goals, bandwidth
-- Per-dimension scores (skill match: 87/100, experience: 65/100, etc.)
+## LLM Provider Architecture
 
-**LLM returns:**
+SynapseGraph supports **four pluggable LLM providers** — switch between them with a single environment variable. The `LlmClientFactory` selects the configured provider at runtime and auto-falls back to Mock if the provider is unavailable.
+
+```mermaid
+flowchart LR
+    REQ["Explanation Request<br/>(task + developer profile + scores)"] --> FACTORY
+
+    subgraph FACTORY["LlmClientFactory"]
+        SELECT{"ai.provider = ?"}
+    end
+
+    SELECT -->|"ollama"| OLLAMA["OllamaLlmClient<br/>POST /api/generate<br/>Local, Free, Offline<br/>qwen2.5:14b"]
+    SELECT -->|"openai"| OPENAI["OpenAiLlmClient<br/>POST /v1/chat/completions<br/>GPT-4o, GPT-4o-mini<br/>Bearer auth"]
+    SELECT -->|"anthropic"| ANTHROPIC["AnthropicLlmClient<br/>POST /v1/messages<br/>Claude Sonnet, Opus<br/>x-api-key auth"]
+    SELECT -->|"mock"| MOCK["MockLlmClient<br/>Static response<br/>Development only"]
+
+    OLLAMA -->|"unavailable"| FALLBACK["MockLlmClient<br/>(inline fallback)"]
+    OPENAI -->|"no API key / unavailable"| FALLBACK
+    ANTHROPIC -->|"no API key / unavailable"| FALLBACK
+
+    FALLBACK --> RESP["Explanation Result"]
+    OLLAMA --> RESP
+    OPENAI --> RESP
+    ANTHROPIC --> RESP
+    MOCK --> RESP
+
+    RESP --> CB["Circuit Breaker<br/>(50% failure threshold)"]
+    CB --> RETRY["Retry<br/>(3 attempts, exp backoff)"]
+    RETRY --> OUT["Final LLM Response<br/>{explanation, potentialConcerns}"]
+
+    style OLLAMA fill:#e8f5e9,stroke:#2e7d32
+    style OPENAI fill:#e3f2fd,stroke:#1565c0
+    style ANTHROPIC fill:#f3e5f5,stroke:#6a1b9a
+    style MOCK fill:#fff9c4,stroke:#f57f17
+    style FALLBACK fill:#ffebee,stroke:#c62828
+```
+
+### Provider Comparison
+
+| Provider | `ai.provider` | API | Auth | Default Model | Cost | Best For |
+|----------|---------------|-----|------|---------------|------|----------|
+| **Ollama** | `ollama` | `/api/generate` | None | `qwen2.5:14b` | Free | Local dev, offline, air-gapped, no API costs |
+| **OpenAI** | `openai` | `/v1/chat/completions` | `Bearer` token | `gpt-4o` | Pay per token | Production — best quality, low latency |
+| **Anthropic** | `anthropic` | `/v1/messages` | `x-api-key` | `claude-sonnet-4-20250514` | Pay per token | Production — strong reasoning, long context |
+| **Mock** | `mock` | N/A | N/A | N/A | Free | Development, CI/CD, testing |
+
+### Configuration
+
+All providers are configured via environment variables:
+
+```bash
+# --- Ollama (local, free) ---
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://ollama:11434
+OLLAMA_MODEL=qwen2.5:14b
+
+# --- OpenAI (cloud, production) ---
+AI_PROVIDER=openai
+OPENAI_API_KEY=sk-your-key-here
+OPENAI_MODEL=gpt-4o          # or gpt-4o-mini, gpt-4-turbo
+OPENAI_BASE_URL=https://api.openai.com   # optional, for proxies
+
+# --- Anthropic (cloud, production) ---
+AI_PROVIDER=anthropic
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+ANTHROPIC_MODEL=claude-sonnet-4-20250514  # or claude-opus-4-20250514
+ANTHROPIC_BASE_URL=https://api.anthropic.com
+
+# --- Mock (development, no API needed) ---
+AI_PROVIDER=mock
+```
+
+### How It Works
+
+1. **`LlmClientFactory`** injects all active `LlmClient` beans and the `ai.provider` config value
+2. At runtime, it filters by `getProviderName()` matching the configured provider
+3. It calls `isAvailable()` — checks API key presence (OpenAI/Anthropic) or HTTP health probe (Ollama `/api/tags`)
+4. If the configured provider is unavailable, it **auto-falls back** to `MockLlmClient`
+5. All calls are wrapped with **Resilience4j circuit breaker** (50% failure threshold, 30s open-state wait) and **retry** (3 attempts, exponential backoff)
+
+### LLM Request / Response
+
+**Input (`LlmRequest`):**
+- `prompt` — user prompt with task + developer profile + scores
+- `systemPrompt` — loaded from `classpath:prompts/explanation-system.txt`
+- `maxTokens` — default 500
+- `temperature` — default 0.3
+
+**Output (`LlmResponse`):**
+- `content` — raw LLM text output
+- `provider` — which provider was used (`"ollama"`, `"openai"`, `"anthropic"`, `"mock"`)
+- `tokensUsed` — total tokens consumed (from API usage field)
+- `durationMs` — wall-clock time for the API call
+
+**Parsed result (`ExplanationResult`):**
 ```json
 {
-  "explanation": "Dev User1 is an excellent match — their expert-level Java 
-  and Spring Boot skills directly satisfy the core requirements. Their payment 
-  gateway project demonstrates proven experience building similar APIs. With 80% 
+  "explanation": "Dev User1 is an excellent match — their expert-level Java
+  and Spring Boot skills directly satisfy the core requirements. Their payment
+  gateway project demonstrates proven experience building similar APIs. With 80%
   bandwidth available, they can start immediately.",
-  "potentialConcerns": "No Redis experience at advanced level; may need 
+  "potentialConcerns": "No Redis experience at advanced level; may need
   ramp-up time for caching layer."
 }
 ```
 
 **Fallback:** If the LLM is unavailable, a template-based explanation is generated from the dimension scores. Scoring is never blocked by LLM availability.
 
-**Provider architecture:**
-```
-LlmClientFactory
-├── OllamaLlmClient    → Local, free, offline (qwen2.5:14b)
-├── MockLlmClient      → Static response for development
-└── [Extensible]        → OpenAI GPT-4o, Anthropic Claude
-```
+> **Deep dive:** See [AI Recommendation Guide — LLM Section](docs/ai/ai-recommendation-guide.md#llm-explanations) for prompt engineering, response parsing, and provider implementation details.
 
-Circuit breaker + retry via Resilience4j (50% failure threshold, 3 retries with exponential backoff).
+---
 
 ### Confidence Levels
 
@@ -184,34 +303,73 @@ Circuit breaker + retry via Resilience4j (50% failure threshold, 3 retries with 
 
 ### Feedback Loop
 
-```
-         ┌──────────────────────────────────────────┐
-         │                                          │
-         ▼                                          │
-   Generate Recommendations                         │
-         │                                          │
-         ▼                                          │
-   Manager Reviews                                 │
-         │                                         │
-    ┌────┴────┐                                   │
-    │         │                                    │
-    ▼         ▼                                    │
-  Accept   Reject/Override                        │
-    │         │                                    │
-    │         │  reason: "not enough AWS exp"       │
-    │         │                                    │
-    ▼         ▼                                    │
-   Feedback stored in DB                           │
-         │                                         │
-         ▼                                         │
-   Retrain GBDT model                              │
-   (learns AWS experience matters more)─────────────────┘
+```mermaid
+flowchart LR
+    GEN["Generate<br/>Recommendations"] --> MGR["Manager<br/>Reviews"]
+    MGR -->|"accept"| ACC["Assignment<br/>Created"]
+    MGR -->|"reject / override"| REJ["Feedback with<br/>reason stored"]
+    ACC --> FB["Feedback stored<br/>in DB"]
+    REJ --> FB
+    FB --> RETRAIN["Retrain GBDT Model<br/>e.g. learns 'AWS exp matters more'"]
+    RETRAIN --> |"next iteration"| GEN
+
+    style GEN fill:#e3f2fd,stroke:#1565c0
+    style RETRAIN fill:#fce4ec,stroke:#c62828
+    style FB fill:#e8f5e9,stroke:#2e7d32
 ```
 
 **Tracked metrics:**
 - Top-1 acceptance rate (how often #1 pick was accepted)
 - Top-3 acceptance rate
 - Override rate (how often manager chose someone else)
+
+---
+
+## Integrations
+
+```mermaid
+flowchart LR
+    subgraph SynapseGraph["SynapseGraph Backend"]
+        TS["Task Service"]
+        AS["Assignment Service"]
+        NS["Notification Service"]
+        IS["Integration Service"]
+        WC["Webhook Controller"]
+    end
+
+    subgraph External["External Services"]
+        SLACK["Slack<br/>Rich Block Kit messages<br/>Accept/Decline buttons"]
+        GITHUB["GitHub<br/>Auto-create issues<br/>Auto-assign on accept<br/>Skill import from repos"]
+        JIRA["Jira<br/>Import issues as tasks<br/>Basic auth (Cloud)"]
+    end
+
+    TS -->|"create issue"| IS
+    IS -->|"dummy mode"| GITHUB
+    AS -->|"assign issue"| IS
+    AS -->|"notify"| NS
+    NS -->|"send message"| IS
+    IS -->|"dummy mode"| SLACK
+    IS -->|"dummy mode"| JIRA
+
+    SLACK -->|"interactive webhook<br/>(Accept/Decline)"| WC
+    GITHUB -->|"PR webhook<br/>(progress tracking)"| WC
+    WC --> AS
+
+    style SynapseGraph fill:#e8f5e9,stroke:#388e3c
+    style External fill:#fff3e0,stroke:#f57c00
+```
+
+### Dummy Data Mode
+
+All integrations support a **dummy mode** for local development and testing — no real API calls are made:
+
+| Integration | Dummy Trigger | Behavior |
+|-------------|---------------|----------|
+| **Slack** | Webhook URL contains `DUMMY` or `dummy` | Logs message instead of sending to Slack |
+| **GitHub** | OAuth code is `dummy` or token is `dummy-github-token` | Returns 5 fake repos, creates fake issue refs, skips real API calls |
+| **Jira** | Server URL contains `dummy` or `localhost` | Generates 10 fake issues (DUMMY-1 through DUMMY-10) |
+
+This means you can test the **full integration flow** — task creation with GitHub issues, Slack notifications with Accept/Decline buttons, GitHub auto-assign on accept, PR webhook progress tracking — without any external accounts or API keys.
 
 ---
 
@@ -241,7 +399,8 @@ Circuit breaker + retry via Resilience4j (50% failure threshold, 3 retries with 
 - **Role-Based Access Control** — DEVELOPER, MANAGER, ADMIN roles with method-level security.
 - **JWT Authentication** — Stateless auth with access/refresh tokens, token revocation, rate limiting.
 - **Notification System** — In-app notifications with per-type preferences, email support, and DND windows.
-- **External Integrations** — GitHub (skill detection from repos), Jira (task import), Slack (notifications).
+- **External Integrations** — GitHub (skill detection from repos, auto-create issues, auto-assign on accept), Jira (task import), Slack (rich notifications with interactive Accept/Decline buttons).
+- **Multi-Provider LLM** — Ollama (local), OpenAI (GPT-4o), Anthropic (Claude), Mock (fallback) — switchable via single env var with circuit breaker + retry.
 - **Audit Logging** — All entity changes tracked with created_by, updated_by, and version fields.
 
 ---
@@ -252,11 +411,11 @@ Circuit breaker + retry via Resilience4j (50% failure threshold, 3 retries with 
 |-------|-----------|
 | Frontend | Next.js 14, React 18, TypeScript (strict), Tailwind CSS, shadcn/ui, Zustand, SWR, React Hook Form, Zod |
 | Backend | Spring Boot 3.3, Java 21, JPA/Hibernate, Flyway, Spring Security, JWT, OAuth2 |
-| AI Service | Spring Boot 3.3, Java 21, ONNX Runtime, Resilience4j, Ollama |
+| AI Service | Spring Boot 3.3, Java 21, ONNX Runtime, Resilience4j |
+| LLM Providers | Ollama (Qwen2.5:14b local) / OpenAI (GPT-4o) / Anthropic (Claude Sonnet) / Mock — pluggable via `ai.provider` |
 | ML Pipeline | Python 3.10+, XGBoost, scikit-learn, ONNX, onnxmltools |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7.2 |
-| LLM | Ollama (Qwen2.5:14b local) / OpenAI / Anthropic (pluggable) |
 | Infra | Docker, Docker Compose, GitHub Actions, Kubernetes (Helm charts ready) |
 
 ---
@@ -269,15 +428,21 @@ SynapseGraph/
 │   ├── frontend/              # Next.js 14 + TypeScript
 │   ├── backend/               # Spring Boot (auth, tasks, profiles, analytics)
 │   └── ai-service/            # AI scoring + LLM explanations
+│       └── src/main/java/com/synapsegraph/ai/
+│           ├── client/        # LLM clients (Ollama, OpenAI, Anthropic, Mock)
+│           ├── config/        # RestClient beans for each provider
+│           ├── scoring/       # GBDT engine + 6 dimension scorers
+│           ├── explanation/   # LLM + template explanation generators
+│           └── pipeline/      # Recommendation orchestration
 ├── packages/
-│   ├── ml-scoring/            # Python ML training pipeline (XGBoost → ONNX)
+│   ├── ml-scoring/            # Python ML training pipeline (XGBoost -> ONNX)
 │   │   └── training/
 │   │       ├── features.py    # 18-feature extraction
 │   │       └── train.py       # Model training + ONNX export
 │   ├── api-contracts/         # OpenAPI specs
 │   └── shared-types/          # Shared TypeScript types
 ├── database/
-│   ├── migrations/            # Flyway SQL migrations (V1–V16)
+│   ├── migrations/            # Flyway SQL migrations (V1-V16)
 │   └── seed/                  # Seed data (roles, skills, settings)
 ├── docs/
 │   ├── prd/                   # Product requirements
@@ -345,6 +510,20 @@ cd apps/ai-service
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
+**AI Service with OpenAI (instead of mock):**
+```bash
+cd apps/ai-service
+AI_PROVIDER=openai OPENAI_API_KEY=sk-your-key \
+  mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+**AI Service with Anthropic Claude:**
+```bash
+cd apps/ai-service
+AI_PROVIDER=anthropic ANTHROPIC_API_KEY=sk-ant-your-key \
+  mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
 ### Test Accounts
 
 | Role | Email | Password |
@@ -387,22 +566,42 @@ The AI service loads the ONNX model at startup from `ai.model.path` (default: `m
 - **Export:** ONNX format (opset 15), loaded via ONNX Runtime in Java
 - **Retraining:** Run `train.py` with `--db-url` to retrain on real feedback data
 
+> **Deep dive:** See [AI Recommendation Guide](docs/ai/ai-recommendation-guide.md) for the full ML pipeline, feature engineering, and model architecture.
+
 ---
 
-## Testing the Jira Integration
+## Testing the Integrations
+
+### Jira
 
 1. Log in as manager at http://localhost:3002/login
-2. Go to Settings → Integrations
+2. Go to Settings -> Integrations
 3. Fill the Jira card:
    - **Server URL:** `https://dummy.atlassian.net` (uses dummy data)
    - **Email:** any value
    - **API Token:** any value
    - **Project Key:** `DUMMY`
-4. Click **Connect Jira** → then **Sync**
+4. Click **Connect Jira** -> then **Sync**
 5. 10 dummy Jira issues are imported as tasks (DUMMY-1 through DUMMY-10)
 6. Go to Tasks to see imported tasks, then trigger recommendations
 
-For real Jira, use your actual Atlassian URL, email, and API token from https://id.atlassian.com/manage-profile/security/api-tokens.
+### Slack + GitHub (Full Assignment Flow)
+
+1. Log in as manager, go to Settings -> Integrations
+2. **Slack card:** Enter any webhook URL containing "dummy" (e.g. `https://hooks.slack.com/services/DUMMY/test`) -> Connect
+3. **GitHub card:** Enter `dummy` as the code -> Connect
+4. **GitHub Sync:** Click Sync -> 5 dummy repos imported, skills auto-detected (Java, TypeScript, Python, Docker)
+5. Create a task with `githubRepoFullName: devuser1/payment-api` -> dummy GitHub issue created (e.g. `payment-api#309`)
+6. Assign a developer -> Slack notification logged with Accept/Decline button action IDs
+7. Simulate Slack Accept via webhook:
+   ```bash
+   curl -X POST http://localhost:8081/api/v1/webhooks/slack/interactive \
+     -H "Content-Type: application/json" \
+     -d '{"type":"interactive","actions":[{"value":"accept:<taskId>:<assignmentId>"}]}'
+   ```
+8. Assignment accepted + GitHub issue auto-assigned to developer
+
+For real integrations, use your actual Slack webhook URL, GitHub OAuth token, and Jira API credentials.
 
 ---
 
@@ -412,12 +611,24 @@ For real Jira, use your actual Atlassian URL, email, and API token from https://
 # Backend (40 tests)
 cd apps/backend && mvn test
 
-# AI Service (18 tests)
+# AI Service (38 tests — including 20 LLM provider tests)
 cd apps/ai-service && mvn test
 
 # Frontend
 cd apps/frontend && pnpm build
 ```
+
+### AI Service Test Breakdown
+
+| Test Suite | Tests | What It Covers |
+|------------|-------|----------------|
+| `OpenAiLlmClientTest` | 10 | Success, null response, no choices, no usage, async, availability (key present/missing/endpoint failure) |
+| `AnthropicLlmClientTest` | 10 | Success, null response, no content blocks, multiple text blocks, async, availability (key present/missing) |
+| `AiServiceApplicationTests` | 1 | Spring context load |
+| `SkillMatchScorerTest` | 8 | Skill scoring edge cases |
+| `BandwidthAvailabilityScorerTest` | 9 | Bandwidth scoring edge cases |
+
+Tests use `MockRestServiceServer` to mock HTTP calls — no real API keys needed.
 
 ---
 
@@ -448,7 +659,14 @@ cd apps/frontend && pnpm build
 | `/api/v1/integrations/jira/connect` | POST | Connect Jira |
 | `/api/v1/integrations/jira/sync` | POST | Sync Jira issues |
 | `/api/v1/integrations/github/connect` | POST | Connect GitHub |
+| `/api/v1/integrations/github/sync` | POST | Sync GitHub repos (skill import) |
+| `/api/v1/integrations/github/repos` | GET | List connected repos |
 | `/api/v1/integrations/slack/connect` | POST | Connect Slack |
+| `/api/v1/webhooks/slack/interactive` | POST | Slack interactive button webhook |
+| `/api/v1/webhooks/github` | POST | GitHub PR/issue webhook |
+| `/api/v1/ai/health` | GET | AI service health + LLM provider status |
+| `/api/v1/ai/recommendations` | POST | Submit recommendation job |
+| `/api/v1/ai/recommendations/{jobId}` | GET | Get recommendation job status |
 
 Full API docs at http://localhost:8081/swagger-ui.html when running.
 
@@ -469,7 +687,7 @@ Flyway manages 16 migrations:
 | V7 | Create recommendations |
 | V8 | Create assignments |
 | V9 | Create notifications |
-| V10 | Create audit logs and org settings |
+| V10 | Create audit logs and org setting |
 | V11 | Create indexes |
 | V12 | Seed roles |
 | V13 | Seed skills, interests, and settings |
@@ -481,20 +699,20 @@ Flyway manages 16 migrations:
 
 ## Documentation
 
-| Document | Path |
-|----------|------|
-| Product Requirements | [docs/prd/PRD.md](docs/prd/PRD.md) |
-| System Architecture | [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md) |
-| AI Recommendation Guide | [docs/ai/ai-recommendation-guide.md](docs/ai/ai-recommendation-guide.md) |
-| AI Agent Architecture | [docs/ai/ai-agent-architecture.md](docs/ai/ai-agent-architecture.md) |
-| Database Design | [docs/database/database-design.md](docs/database/database-design.md) |
-| API Design | [docs/api/api-design.md](docs/api/api-design.md) |
-| Task Backlog | [docs/roadmap/task-backlog.md](docs/roadmap/task-backlog.md) |
-| Implementation Plan | [docs/roadmap/implementation-plan.md](docs/roadmap/implementation-plan.md) |
-| Docker Setup | [docs/deployment/docker-local-dev-setup.md](docs/deployment/docker-local-dev-setup.md) |
-| CI/CD Pipeline | [docs/deployment/ci-cd-pipeline.md](docs/deployment/ci-cd-pipeline.md) |
-| Coding Standards | [docs/architecture/coding-standards.md](docs/architecture/coding-standards.md) |
-| ADRs | [docs/decisions/](docs/decisions/) |
+| Document | Path | Description |
+|----------|------|-------------|
+| Product Requirements | [docs/prd/PRD.md](docs/prd/PRD.md) | Full PRD with user stories, acceptance criteria |
+| System Architecture | [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md) | Component diagram, data flow, service boundaries |
+| **AI Recommendation Guide** | [**docs/ai/ai-recommendation-guide.md**](docs/ai/ai-recommendation-guide.md) | **ML pipeline, LLM providers, scoring formulas, prompt engineering, training** |
+| AI Agent Architecture | [docs/ai/ai-agent-architecture.md](docs/ai/ai-agent-architecture.md) | AI agent design, conversation flows |
+| Database Design | [docs/database/database-design.md](docs/database/database-design.md) | ER diagram, table definitions, indexing strategy |
+| API Design | [docs/api/api-design.md](docs/api/api-design.md) | REST conventions, error handling, pagination |
+| Task Backlog | [docs/roadmap/task-backlog.md](docs/roadmap/task-backlog.md) | 137 tasks across 8 sprints |
+| Implementation Plan | [docs/roadmap/implementation-plan.md](docs/roadmap/implementation-plan.md) | Sprint-by-sprint delivery plan |
+| Docker Setup | [docs/deployment/docker-local-dev-setup.md](docs/deployment/docker-local-dev-setup.md) | Local dev environment with Docker |
+| CI/CD Pipeline | [docs/deployment/ci-cd-pipeline.md](docs/deployment/ci-cd-pipeline.md) | GitHub Actions build/test/deploy |
+| Coding Standards | [docs/architecture/coding-standards.md](docs/architecture/coding-standards.md) | Java, TypeScript, and Python conventions |
+| ADRs | [docs/decisions/](docs/decisions/) | Architecture Decision Records |
 
 ---
 
