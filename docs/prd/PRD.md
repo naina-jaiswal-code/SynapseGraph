@@ -131,71 +131,41 @@ Developers, in turn, lack visibility into upcoming opportunities that match thei
 
 ### 7.1 Manager Assignment Workflow
 
-```
-Manager creates a task with required skills, complexity, timeline
-    │
-    ▼
-AI Recommendation Engine scores all matching developers
-    │
-    ▼
-Manager reviews ranked recommendations with explanations
-    │
-    ▼
-Manager selects a developer → sends assignment request
-    │
-    ▼
-Developer receives notification → accepts / declines / negotiates
-    │
-    ▼
-Assignment confirmed → task tracker updated → workload recalculated
-    │
-    ▼
-Analytics updated → recommendation feedback loop
+```mermaid
+flowchart TD
+    A[Manager creates a task with required skills, complexity, timeline] --> B[AI Recommendation Engine scores all matching developers]
+    B --> C[Manager reviews ranked recommendations with explanations]
+    C --> D[Manager selects a developer → sends assignment request]
+    D --> E[Developer receives notification → accepts / declines / negotiates]
+    E --> F[Assignment confirmed → task tracker updated → workload recalculated]
+    F --> G[Analytics updated → recommendation feedback loop]
 ```
 
 ### 7.2 Developer Profile Maintenance Workflow
 
-```
-Developer logs in → sees profile completeness score
-    │
-    ▼
-System surfaces suggested updates (skill gaps, missing projects)
-    │
-    ▼
-Developer updates skills, interests, career goals, availability
-    │
-    ▼
-AI recalculates match score → new opportunities surfaced
-    │
-    ▼
-Developer receives notification for new matching opportunities
+```mermaid
+flowchart TD
+    A[Developer logs in → sees profile completeness score] --> B[System surfaces suggested updates - skill gaps, missing projects]
+    B --> C[Developer updates skills, interests, career goals, availability]
+    C --> D[AI recalculates match score → new opportunities surfaced]
+    D --> E[Developer receives notification for new matching opportunities]
 ```
 
 ### 7.3 AI Recommendation Workflow
 
-```
-Task requirements extracted (skills, domain, complexity, timeline)
-    │
-    ▼
-Candidate pool generated (available developers with matching base skills)
-    │
-    ▼
-Multidimensional scoring:
-    ├── Skill match score (weighted by proficiency level)
-    ├── Interest alignment score
-    ├── Experience relevance score (project similarity)
-    ├── Bandwidth availability score
-    ├── Career goal alignment score
-    └── Historical performance score (from past assignments)
-    │
-    ▼
-Composite score calculated with configurable weights
-    │
-    ▼
-Top-N recommendations with explanation and confidence
-    │
-    ▼
-Manager feedback captured → model refinement loop
+```mermaid
+flowchart TD
+    A[Task requirements extracted<br/>skills, domain, complexity, timeline] --> B[Candidate pool generated<br/>available developers with matching base skills]
+    B --> C[Multidimensional scoring]
+    C --> C1[Skill match score<br/>weighted by proficiency level]
+    C --> C2[Interest alignment score]
+    C --> C3[Experience relevance score<br/>project similarity]
+    C --> C4[Bandwidth availability score]
+    C --> C5[Career goal alignment score]
+    C --> C6[Historical performance score<br/>from past assignments]
+    C1 & C2 & C3 & C4 & C5 & C6 --> D[Composite score calculated with configurable weights]
+    D --> E[Top-N recommendations with explanation and confidence]
+    E --> F[Manager feedback captured → model refinement loop]
 ```
 
 ---

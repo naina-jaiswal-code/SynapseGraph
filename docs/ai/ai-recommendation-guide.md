@@ -21,24 +21,47 @@ Traditional task assignment is manual:
 
 ## 2. Architecture
 
-```
-┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│   Frontend       │     │   Backend         │     │   AI Service     │
-│   (Next.js)      │     │   (Spring Boot)   │     │   (Spring Boot)  │
-│                  │     │                  │     │                  │
-│  Create Task     │────▶│  Trigger Recs    │────▶│  Score Devs      │
-│  View Recs       │◀────│  Persist Results │◀────│  Generate Explan │
-│  Accept/Reject   │     │  Notify Manager   │     │  Return Ranked   │
-└──────────────────┘     └──────────────────┘     └──────────────────┘
-                                │                         │
-                                │                         ├─ GBDT Model (ONNX)
-                                │                         ├─ 6 Dimension Scorers
-                                │                         └─ LLM (Ollama/Mock)
-                                │
-                         ┌──────┴──────┐
-                         │  PostgreSQL │
-                         │  Redis      │
-                         └─────────────┘
+```mermaid
+graph LR
+    subgraph Frontend[Frontend — Next.js]
+        FE1[Create Task]
+        FE2[View Recs]
+        FE3[Accept/Reject]
+    end
+
+    subgraph Backend[Backend — Spring Boot]
+        BE1[Trigger Recs]
+        BE2[Persist Results]
+        BE3[Notify Manager]
+    end
+
+    subgraph AIService[AI Service — Spring Boot]
+        AI1[Score Devs]
+        AI2[Generate Explanations]
+        AI3[Return Ranked]
+        GBDT[GBDT Model - ONNX]
+        Scorers[6 Dimension Scorers]
+        LLM[LLM - Ollama/Mock]
+        AI1 --> GBDT
+        AI1 --> Scorers
+        AI2 --> LLM
+    end
+
+    subgraph Data[Data Stores]
+        PG[(PostgreSQL)]
+        RD[(Redis)]
+    end
+
+    FE1 -->|trigger| BE1
+    BE1 -->|HTTP| AI1
+    AI1 --> AI2
+    AI2 --> AI3
+    AI3 -->|results| BE2
+    BE2 --> BE3
+    BE3 --> FE2
+    FE2 --> FE3
+    BE1 --> PG
+    BE1 --> RD
 ```
 
 ### Three Scoring Modes
@@ -255,54 +278,27 @@ Selection via `ai.provider` config. Circuit breaker + retry via Resilience4j.
 
 ## 7. End-to-End Flow
 
-```
-1. Manager creates task with required skills
-   POST /api/v1/tasks { title, description, requiredSkills, complexity }
+```mermaid
+flowchart TD
+    step1[1. Manager creates task with required skills<br/>POST /api/v1/tasks]
+    step2[2. Backend triggers recommendation generation - async<br/>POST /api/v1/tasks/taskId/recommendations/regenerate]
+    step3[3. Backend calls AI service<br/>POST http://localhost:8000/api/v1/ai/recommendations]
+    step4[4. AI service fetches developer profiles from backend<br/>GET /api/v1/profiles?skills=Java,Spring Boot&available=true]
+    step5[5. For each candidate:]
+    step5a[a. Score 6 dimensions 0-100 each]
+    step5b[b. Compute composite score - weighted sum or GBDT inference]
+    step5c[c. Determine confidence level HIGH/MEDIUM/LOW]
+    step5d[d. Generate LLM explanation for top candidates]
+    step6[6. AI service returns ranked list to backend]
+    step7[7. Backend persists recommendations + dimension scores<br/>Saves to recommendations table<br/>Saves per-dimension scores to recommendation_dimension_scores table<br/>Updates task status to RECOMMENDATIONS_GENERATED<br/>Sends RECOMMENDATION_READY notification to manager]
+    step8[8. Manager views recommendations on frontend<br/>GET /api/v1/tasks/taskId/recommendations<br/>Shows ranked cards with scores, dimension breakdown, explanations<br/>Manager can shortlist, accept, reject, or override]
+    step9[9. Manager feedback is stored<br/>POST /api/v1/tasks/taskId/recommendations/recId/feedback<br/>ACCEPTED / REJECTED / OVERRIDDEN + reason]
+    step10[10. Feedback data used to retrain GBDT model<br/>python packages/ml-scoring/training/train.py]
 
-2. Backend triggers recommendation generation (async)
-   POST /api/v1/tasks/{taskId}/recommendations/regenerate
-
-3. Backend calls AI service
-   POST http://localhost:8000/api/v1/ai/recommendations
-   Body: { taskId, taskDetails, options: { topN: 10, includeExplanations: true, minScore: 30 } }
-
-4. AI service fetches developer profiles from backend
-   GET /api/v1/profiles?skills=Java,Spring Boot&available=true
-
-5. For each candidate:
-   a. Score 6 dimensions (0-100 each)
-   b. Compute composite score (weighted sum or GBDT inference)
-   c. Determine confidence level (HIGH/MEDIUM/LOW)
-   d. Generate LLM explanation for top candidates
-
-6. AI service returns ranked list to backend
-   Response: { recommendations: [{ rank, developerId, compositeScore, confidence, dimensionScores, explanation }] }
-
-7. Backend persists recommendations + dimension scores
-   - Saves to `recommendations` table
-   - Saves per-dimension scores to `recommendation_dimension_scores` table
-   - Updates task status to RECOMMENDATIONS_GENERATED
-   - Sends RECOMMENDATION_READY notification to manager
-
-8. Manager views recommendations on frontend
-   GET /api/v1/tasks/{taskId}/recommendations
-   - Shows ranked cards with scores, dimension breakdown, explanations
-   - Manager can shortlist, accept, reject, or override
-
-9. Manager feedback is stored
-   POST /api/v1/tasks/{taskId}/recommendations/{recId}/feedback
-   - ACCEPTED: recommendation was correct
-   - REJECTED: recommendation was wrong
-   - OVERRIDDEN: manager chose a different developer
-   - Feedback includes reason text
-
-10. Feedback data used to retrain GBDT model
-    python packages/ml-scoring/training/train.py --db-url ...
-    - Loads historical assignments from PostgreSQL
-    - Extracts 18 features per (developer, task) pair
-    - Trains XGBoost classifier
-    - Exports to ONNX
-    - Model loaded by AI service on next startup
+    step1 --> step2 --> step3 --> step4 --> step5
+    step5 --> step5a & step5b & step5c & step5d
+    step5a & step5b & step5c & step5d --> step6
+    step6 --> step7 --> step8 --> step9 --> step10
 ```
 
 ---
@@ -311,28 +307,16 @@ Selection via `ai.provider` config. Circuit breaker + retry via Resilience4j.
 
 The system learns from manager feedback over time:
 
-```
-         ┌─────────────────────────────────────────────┐
-         │                                             │
-         ▼                                             │
-   Generate Recommendations                             │
-         │                                             │
-         ▼                                             │
-   Manager Reviews                                     │
-         │                                             │
-    ┌────┴────┐                                        │
-    │         │                                        │
-    ▼         ▼                                        │
-  Accept   Reject/Override                             │
-    │         │                                        │
-    │         │  (reason: "not enough AWS experience")  │
-    │         │                                        │
-    ▼         ▼                                        │
-   Feedback stored in DB                               │
-         │                                             │
-         ▼                                             │
-   Retrain GBDT model                                  │
-   (learns that AWS experience matters more)──────────────┘
+```mermaid
+flowchart TD
+    A[Generate Recommendations] --> B[Manager Reviews]
+    B --> C{Decision}
+    C -->|Accept| D[Accept]
+    C -->|Reject/Override| E[Reject/Override]
+    E --> F["Reason: e.g. not enough AWS experience"]
+    D & F --> G[Feedback stored in DB]
+    G --> H[Retrain GBDT model<br/>learns that AWS experience matters more]
+    H -->|loop| A
 ```
 
 ### Metrics tracked:

@@ -598,30 +598,28 @@
 
 ## 3. Story Mapping
 
-```
-Onboarding → Profile Setup → Profile Maintenance
-    │              │                │
-    ▼              ▼                ▼
-Registration   Create Profile   Add Skills
-Email Verify   Set Bandwidth    Add Interests
-Login          Set Career Goals  Add Projects
-Password Reset                   Update Profile
-Role Assign                      Complete Profile
+```mermaid
+flowchart LR
+    subgraph Onboarding[Onboarding → Profile Setup → Profile Maintenance]
+        O1[Registration] --> O2[Create Profile] --> O3[Add Skills]
+        O4[Email Verify] --> O5[Set Bandwidth] --> O6[Add Interests]
+        O7[Login] --> O8[Set Career Goals] --> O9[Add Projects]
+        O10[Password Reset] --> O11[Update Profile]
+        O12[Role Assign] --> O13[Complete Profile]
+    end
 
-Task Creation → AI Recommendations → Assignment → Completion
-    │                  │                   │              │
-    ▼                  ▼                   ▼              ▼
-Create Task       Get Recommendations  Send Request    Mark Complete
-Update Task       View Explanations    Developer Accept  Rate Performance
-Cancel Task       Provide Feedback     Developer Decline Cancel Assignment
-                  Regenerate           Reassign
+    subgraph TaskFlow[Task Creation → AI Recommendations → Assignment → Completion]
+        T1[Create Task] --> R1[Get Recommendations] --> A1[Send Request] --> C1[Mark Complete]
+        T2[Update Task] --> R2[View Explanations] --> A2[Developer Accept] --> C2[Rate Performance]
+        T3[Cancel Task] --> R3[Provide Feedback] --> A3[Developer Decline] --> C3[Cancel Assignment]
+        R4[Regenerate] --> A4[Reassign]
+    end
 
-Dashboard → Search → Analytics → Notifications → Settings
-    │          │          │            │              │
-    ▼          ▼          ▼            ▼              ▼
-Team View   Search by   Team Stats   In-App Notifs   Preferences
-Workload    Skill/Org   Org Stats     Email Notifs    Notification Config
-Filters     Name/Title  Skill Gaps    DND Windows
+    subgraph DashFlow[Dashboard → Search → Analytics → Notifications → Settings]
+        D1[Team View] --> S1[Search by Skill/Org] --> AN1[Team Stats] --> N1[In-App Notifs] --> SE1[Preferences]
+        D2[Workload] --> S2[Name/Title] --> AN2[Org Stats] --> N2[Email Notifs] --> SE2[Notification Config]
+        D3[Filters] --> AN3[Skill Gaps] --> N3[DND Windows]
+    end
 ```
 
 ---

@@ -37,13 +37,19 @@ export default function IntegrationsPage() {
     setSyncing('github')
     try {
       const res = await integrationApi.syncGithub()
-      toast.success(`Synced ${res.data?.reposSynced ?? 0} repos, detected ${res.data?.languagesDetected?.length ?? 0} languages`)
+      const imported = res.data?.importedSkills ?? []
+      if (imported.length > 0) {
+        toast.success(`Synced ${res.data?.reposSynced ?? 0} repos. Imported ${imported.length} skills: ${imported.join(', ')}`)
+      } else {
+        toast.success(`Synced ${res.data?.reposSynced ?? 0} repos. No new skills to import.`)
+      }
       mutate()
     } catch {
       toast.error('Failed to sync GitHub')
     } finally {
       setSyncing(null)
     }
+  }
   }
 
   const handleGithubDisconnect = async () => {
@@ -113,7 +119,7 @@ export default function IntegrationsPage() {
       <IntegrationCard
         provider="github"
         title="GitHub"
-        description="Sync your repos and auto-detect skills"
+        description="Sync repos, auto-import skills, and create issues from tasks"
         icon={<Code className="h-6 w-6" />}
         connected={github?.connected ?? false}
         lastSyncedAt={github?.lastSyncedAt ?? null}
@@ -170,7 +176,7 @@ export default function IntegrationsPage() {
         <IntegrationCard
           provider="slack"
           title="Slack"
-          description="Send notifications to Slack channels"
+          description="Get assignment alerts and notifications in Slack"
           icon={<MessageSquare className="h-6 w-6" />}
           connected
           lastSyncedAt={null}

@@ -60,187 +60,230 @@ Every table includes:
 
 ## 2. Entity Relationship Diagram (ERD)
 
-```
-┌───────────────────┐       ┌───────────────────┐
-│      users         │       │      roles        │
-│───────────────────│       │───────────────────│
-│ id (PK)            │       │ id (PK)            │
-│ email              │       │ name               │
-│ password_hash      │       │ description        │
-│ first_name         │       └────────┬──────────┘
-│ last_name          │                │
-│ status             │    ┌───────────┴──────────┐
-│ email_verified_at  │    │    user_roles         │
-│ locked_until       │    │───────────────────────│
-│ last_login_at      │    │ user_id (FK)          │
-│ …                  │    │ role_id (FK)          │
-└────────┬──────────┘    └───────────────────────┘
-         │ 1:1
-         ▼
-┌───────────────────┐
-│     profiles       │
-│───────────────────│
-│ id (PK)            │
-│ user_id (FK)       │
-│ title              │
-│ bio                │
-│ location           │
-│ timezone           │
-│ avatar_url         │
-│ linkedin_url       │
-│ github_username   │
-│ completeness_pct  │
-│ …                  │
-└──┬──────┬──────┬──┘
-   │      │      │
-   │ 1:N  │ 1:N  │ 1:N
-   ▼      ▼      ▼
-┌──────┐ ┌──────────────────┐ ┌──────────────────┐
-│dev_  │ │ developer_skills  │ │ developer_       │
-│skills│ │───────────────────│ │ interests        │
-│      │ │ id (PK)           │ │───────────────────│
-│      │ │ profile_id (FK)   │ │ id (PK)           │
-│      │ │ skill_id (FK)     │ │ profile_id (FK)   │
-│      │ │ proficiency       │ │ interest_id (FK) │
-│      │ │ years_experience  │ └──────────────────┘
-│      │ │ last_used_at      │
-│      │ └──────────────────┘
-│      │
-│      │ 1:N
-│      ▼
-│ ┌──────────────────┐       ┌──────────────────┐
-│ │     projects     │       │  career_goals    │
-│ │───────────────────│       │───────────────────│
-│ │ id (PK)           │       │ id (PK)           │
-│ │ profile_id (FK)   │       │ profile_id (FK)   │
-│ │ name              │       │ target_role       │
-│ │ description       │       │ desired_skills     │
-│ │ role              │       │ growth_areas      │
-│ │ start_date        │       │ notes             │
-│ │ end_date          │       └──────────────────┘
-│ │ outcome           │
-│ └──┬───────────────┘
-│    │ N:N
-│    ▼
-│ ┌──────────────────┐
-│ │ project_techno-  │
-│ │    logies        │
-│ │───────────────────│
-│ │ project_id (FK)  │
-│ │ skill_id (FK)    │
-│ └──────────────────┘
-│
-│ 1:1
-▼
-┌──────────────────┐
-│   bandwidths      │
-│───────────────────│
-│ id (PK)           │
-│ profile_id (FK)   │
-│ current_pct       │
-│ auto_calculated   │
-│ last_updated_at   │
-└──┬───────────────┘
-   │ 1:N
-   ▼
-┌──────────────────┐
-│ availability_     │
-│    windows        │
-│───────────────────│
-│ id (PK)           │
-│ profile_id (FK)   │
-│ start_date        │
-│ end_date          │
-│ reason            │
-└──────────────────┘
+```mermaid
+erDiagram
+    users ||--o{ user_roles : "has"
+    roles ||--o{ user_roles : "assigned to"
+    users ||--|| profiles : "1:1 owns"
+    profiles ||--o{ developer_skills : "has"
+    skills ||--o{ developer_skills : "possessed by"
+    profiles ||--o{ developer_interests : "has"
+    interests ||--o{ developer_interests : "held by"
+    profiles ||--o{ projects : "has"
+    projects ||--o{ project_technologies : "uses"
+    skills ||--o{ project_technologies : "used in"
+    profiles ||--o{ career_goals : "has"
+    profiles ||--|| bandwidths : "1:1"
+    profiles ||--o{ availability_windows : "has"
+    users ||--o{ tasks : "created by"
+    tasks ||--o{ task_requirements : "requires"
+    skills ||--o{ task_requirements : "required in"
+    tasks ||--o{ recommendations : "generates"
+    users ||--o{ recommendations : "candidate"
+    recommendations ||--o{ recommendation_dimension_scores : "has scores"
+    recommendations ||--o{ recommendation_feedback : "receives"
+    users ||--o{ recommendation_feedback : "gives"
+    users ||--o{ recommendation_feedback : "override target"
+    tasks ||--o{ assignments : "has"
+    users ||--o{ assignments : "developer"
+    users ||--o{ assignments : "manager"
+    users ||--o{ notifications : "receives"
+    users ||--o{ notification_preferences : "configures"
+    users ||--o{ audit_logs : "actor"
 
+    users {
+        UUID id PK
+        VARCHAR email UK
+        VARCHAR password_hash
+        VARCHAR first_name
+        VARCHAR last_name
+        VARCHAR status
+        TIMESTAMPTZ email_verified_at
+        TIMESTAMPTZ locked_until
+        TIMESTAMPTZ last_login_at
+    }
 
-┌──────────────────┐       ┌──────────────────┐
-│     tasks         │       │  skills          │
-│───────────────────│       │───────────────────│
-│ id (PK)           │       │ id (PK)           │
-│ title             │       │ name              │
-│ description       │       │ category          │
-│ domain            │       │ description       │
-│ complexity        │       └────────┬──────────┘
-│ status            │                │
-│ created_by (FK)   │                │
-│ start_date        │       ┌────────┴──────────┐
-│ deadline          │       │ task_requirements │
-│ …                  │       │───────────────────│
-└──┬───────────────┘       │ id (PK)           │
-   │ 1:N                    │ task_id (FK)      │
-   ▼                        │ skill_id (FK)     │
-┌──────────────────┐       │ min_proficiency  │
-│ recommendations  │       │ weight            │
-│───────────────────│       └──────────────────┘
-│ id (PK)           │
-│ task_id (FK)      │
-│ developer_id (FK)│
-│ rank              │
-│ composite_score   │
-│ confidence        │
-│ explanation       │
-│ …                  │
-└──┬───────────────┘
-   │ 1:N
-   ▼
-┌──────────────────┐       ┌──────────────────┐
-│ rec_dimension_   │       │ rec_feedback     │
-│    scores        │       │───────────────────│
-│───────────────────│       │ id (PK)           │
-│ id (PK)           │       │ recommendation_id│
-│ recommendation_id│       │ feedback_type     │
-│ dimension         │       │ reason            │
-│ score             │       │ override_dev_id   │
-│ weight            │       │ created_by (FK)   │
-└──────────────────┘       └──────────────────┘
+    roles {
+        UUID id PK
+        VARCHAR name UK
+        VARCHAR description
+    }
 
+    profiles {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR title
+        TEXT bio
+        VARCHAR location
+        VARCHAR timezone
+        VARCHAR avatar_url
+        VARCHAR github_username
+        NUMERIC completeness_pct
+    }
 
-┌──────────────────┐
-│   assignments     │
-│───────────────────│
-│ id (PK)           │
-│ task_id (FK)      │
-│ developer_id (FK) │
-│ manager_id (FK)   │
-│ status            │
-│ allocation_pct    │
-│ message           │
-│ decline_reason    │
-│ outcome_summary   │
-│ performance_rating│
-│ assigned_at       │
-│ accepted_at       │
-│ completed_at      │
-└──────────────────┘
+    skills {
+        UUID id PK
+        VARCHAR name UK
+        VARCHAR category
+        TEXT description
+        BOOLEAN is_custom
+    }
 
+    developer_skills {
+        UUID id PK
+        UUID profile_id FK
+        UUID skill_id FK
+        VARCHAR proficiency
+        NUMERIC years_experience
+        DATE last_used_at
+    }
 
-┌──────────────────┐       ┌──────────────────┐
-│ notifications     │       │  audit_logs      │
-│───────────────────│       │───────────────────│
-│ id (PK)           │       │ id (PK)           │
-│ user_id (FK)      │       │ actor_id (FK)     │
-│ type              │       │ action            │
-│ title             │       │ entity_type       │
-│ message           │       │ entity_id         │
-│ read              │       │ before_data       │
-│ read_at           │       │ after_data        │
-│ metadata          │       │ ip_address        │
-└──────────────────┘       │ user_agent        │
-                            └──────────────────┘
+    interests {
+        UUID id PK
+        VARCHAR name UK
+        VARCHAR category
+        TEXT description
+    }
 
-┌──────────────────┐       ┌──────────────────┐
-│notification_pref │       │     interests     │
-│───────────────────│       │───────────────────│
-│ id (PK)           │       │ id (PK)           │
-│ user_id (FK)      │       │ name              │
-│ type              │       │ category          │
-│ in_app_enabled    │       └──────────────────┘
-│ email_enabled     │
-│ dnd_start         │
-│ dnd_end           │
-└──────────────────┘
+    projects {
+        UUID id PK
+        UUID profile_id FK
+        VARCHAR name
+        TEXT description
+        VARCHAR role
+        DATE start_date
+        DATE end_date
+        TEXT outcome
+    }
+
+    career_goals {
+        UUID id PK
+        UUID profile_id FK
+        VARCHAR target_role
+        JSONB desired_skills
+        JSONB growth_areas
+    }
+
+    bandwidths {
+        UUID id PK
+        UUID profile_id FK
+        NUMERIC current_pct
+        BOOLEAN auto_calculated
+        TIMESTAMPTZ last_calculated_at
+    }
+
+    availability_windows {
+        UUID id PK
+        UUID profile_id FK
+        DATE start_date
+        DATE end_date
+        VARCHAR reason
+    }
+
+    tasks {
+        UUID id PK
+        VARCHAR title
+        TEXT description
+        VARCHAR domain
+        VARCHAR complexity
+        VARCHAR status
+        UUID created_by FK
+        DATE start_date
+        DATE deadline
+        INTEGER estimated_duration_days
+    }
+
+    task_requirements {
+        UUID id PK
+        UUID task_id FK
+        UUID skill_id FK
+        VARCHAR min_proficiency
+        NUMERIC weight
+    }
+
+    recommendations {
+        UUID id PK
+        UUID task_id FK
+        UUID developer_id FK
+        INTEGER rank
+        NUMERIC composite_score
+        VARCHAR confidence
+        TEXT explanation
+        TEXT potential_concerns
+        VARCHAR status
+        JSONB snapshot
+    }
+
+    recommendation_dimension_scores {
+        UUID id PK
+        UUID recommendation_id FK
+        VARCHAR dimension
+        NUMERIC score
+        NUMERIC weight
+    }
+
+    recommendation_feedback {
+        UUID id PK
+        UUID recommendation_id FK
+        VARCHAR feedback_type
+        TEXT reason
+        UUID override_developer_id FK
+        UUID created_by FK
+    }
+
+    assignments {
+        UUID id PK
+        UUID task_id FK
+        UUID developer_id FK
+        UUID manager_id FK
+        VARCHAR status
+        NUMERIC allocation_pct
+        TEXT message
+        TEXT decline_reason
+        TEXT outcome_summary
+        INTEGER performance_rating
+    }
+
+    notifications {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR type
+        VARCHAR title
+        TEXT message
+        BOOLEAN read
+        TIMESTAMPTZ read_at
+        JSONB metadata
+    }
+
+    notification_preferences {
+        UUID id PK
+        UUID user_id FK
+        VARCHAR type
+        BOOLEAN in_app_enabled
+        BOOLEAN email_enabled
+        TIME dnd_start
+        TIME dnd_end
+    }
+
+    audit_logs {
+        UUID id PK
+        UUID actor_id FK
+        VARCHAR action
+        VARCHAR entity_type
+        UUID entity_id
+        JSONB before_data
+        JSONB after_data
+        VARCHAR ip_address
+        TEXT user_agent
+    }
+
+    org_settings {
+        UUID id PK
+        VARCHAR key UK
+        JSONB value
+        VARCHAR description
+        UUID updated_by FK
+    }
 ```
 
 ---

@@ -16,88 +16,87 @@ SynapseGraph follows a **modular monolith** architecture on the backend with a c
 
 ### C4 Level 1 — System Context
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        SynapseGraph System                         │
-│                                                                     │
-│  ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────────┐   │
-│  │ Frontend │   │ Backend  │   │AI Service│   │ PostgreSQL   │   │
-│  │ (Next.js)│──▶│ (Spring  │──▶│ (Agent)  │   │              │   │
-│  │          │   │  Boot)   │   │          │   └──────────────┘   │
-│  └──────────┘   └────┬─────┘   └────┬─────┘                      │
-│                      │              │     ┌──────────────┐       │
-│                      │              │     │    Redis     │       │
-│                      ├─────────────▶│────▶│              │       │
-│                      │              │     └──────────────┘       │
-│                      │              │     ┌──────────────┐       │
-│                      │              └────▶│ LLM Provider │       │
-│                      │                    │ (Ollama/API) │       │
-│                      │                    └──────────────┘       │
-│  ┌──────────────┐   │                                       │
-│  │   SMTP /     │◀──┘                                       │
-│  │ Mail Service │                                            │
-│  └──────────────┘                                            │
-└─────────────────────────────────────────────────────────────────────┘
-         ▲              ▲                 ▲
-         │              │                 │
-    ┌────┴────┐   ┌────┴────┐      ┌─────┴─────┐
-    │Developer│   │ Manager │      │  Admin    │
-    │  User   │   │  User   │      │  User     │
-    └─────────┘   └─────────┘      └───────────┘
+```mermaid
+graph TB
+    subgraph Users
+        DevUser[Developer User]
+        MgrUser[Manager User]
+        AdminUser[Admin User]
+    end
 
-External Integrations: GitHub API, Jira API, Slack API (Phase 2+)
+    subgraph SG[SynapseGraph System]
+        Frontend[Frontend<br/>Next.js]
+        Backend[Backend<br/>Spring Boot]
+        AIService[AI Service<br/>Agent]
+        Postgres[(PostgreSQL)]
+        Redis[(Redis)]
+        LLM[LLM Provider<br/>Ollama/API]
+        SMTP[SMTP / Mail Service]
+    end
+
+    subgraph External[External Integrations - Phase 2+]
+        GitHub[GitHub API]
+        Jira[Jira API]
+        Slack[Slack API]
+    end
+
+    DevUser --> Frontend
+    MgrUser --> Frontend
+    AdminUser --> Frontend
+
+    Frontend -->|HTTPS/REST| Backend
+    Backend -->|HTTP/REST| AIService
+    Backend -->|JDBC| Postgres
+    Backend -->|TCP| Redis
+    AIService -->|HTTP/REST| LLM
+    Backend -->|SMTP| SMTP
+
+    Backend -.->|Phase 2+| GitHub
+    Backend -.->|Phase 2+| Jira
+    Backend -.->|Phase 2+| Slack
 ```
 
 ### C4 Level 2 — Container Diagram
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              SynapseGraph Platform                          │
-│                                                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                    Frontend (Next.js 14 / React 18)                 │    │
-│  │                                                                     │    │
-│  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐           │    │
-│  │  │  Auth    │  │ Profile  │  │ Manager  │  │AI Recs   │           │    │
-│  │  │  Pages   │  │  Pages   │  │Dashboard │  │  View    │           │    │
-│  │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘           │    │
-│  │       └──────────────┴──────────────┴──────────────┘               │    │
-│  │                        │ API Client (fetch/SWR)                      │    │
-│  └────────────────────────┼────────────────────────────────────────────┘    │
-│                           │ HTTPS / JSON                                    │
-│  ┌────────────────────────▼────────────────────────────────────────────┐    │
-│  │                Backend (Spring Boot 3.3 / Java 21)                  │    │
-│  │                                                                     │    │
-│  │  ┌─────────────────────────────────────────────────────────┐       │    │
-│  │  │                  API Layer (Controllers)                 │       │    │
-│  │  │  Auth │ Profile │ Skill │ Task │ Assignment │ Analytics  │       │    │
-│  │  └──────────────────────────┬──────────────────────────────┘       │    │
-│  │                              │                                      │    │
-│  │  ┌──────────────────────────▼──────────────────────────────┐       │    │
-│  │  │              Application / Service Layer                 │       │    │
-│  │  │  AuthService │ ProfileService │ TaskService │ RecSvc    │       │    │
-│  │  └──────────────────────────┬──────────────────────────────┘       │    │
-│  │                              │                                      │    │
-│  │  ┌──────────────────────────▼──────────────────────────────┐       │    │
-│  │  │               Domain / Repository Layer                  │       │    │
-│  │  │  JPA Repositories │ Redis Ops │ AI Client │ Email Client │       │    │
-│  │  └─────────────────────────────────────────────────────────┘       │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                             │
-│  ┌─────────────────────────────────────────────────────────────────────┐    │
-│  │                AI Service (Spring Boot / Python FastAPI)            │    │
-│  │                                                                     │    │
-│  │  ┌──────────┐  ┌──────────────┐  ┌──────────────┐                  │    │
-│  │  │ Scoring  │  │ LLM Client  │  │ Explanation  │                  │    │
-│  │  │ Engine  │  │ (Pluggable) │  │  Generator   │                  │    │
-│  │  └──────────┘  └──────────────┘  └──────────────┘                  │    │
-│  └─────────────────────────────────────────────────────────────────────┘    │
-│                                                                             │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                     │
-│  │ PostgreSQL  │  │    Redis     │  │   Ollama     │                     │
-│  │   (Data)    │  │  (Cache/Queue)│  │  (LLM local) │                     │
-│  └──────────────┘  └──────────────┘  └──────────────┘                     │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph FrontendContainer[Frontend — Next.js 14 / React 18]
+        AuthPages[Auth Pages]
+        ProfilePages[Profile Pages]
+        MgrDashboard[Manager Dashboard]
+        AIRecsView[AI Recs View]
+        APIClient[API Client<br/>fetch/SWR]
+        AuthPages --> APIClient
+        ProfilePages --> APIClient
+        MgrDashboard --> APIClient
+        AIRecsView --> APIClient
+    end
+
+    subgraph BackendContainer[Backend — Spring Boot 3.3 / Java 21]
+        ApiLayer[API Layer<br/>Auth | Profile | Skill | Task | Assignment | Analytics]
+        AppLayer[Application / Service Layer<br/>AuthService | ProfileService | TaskService | RecSvc]
+        DomainLayer[Domain / Repository Layer<br/>JPA Repos | Redis Ops | AI Client | Email Client]
+        ApiLayer -->|depends on| AppLayer
+        AppLayer -->|depends on| DomainLayer
+    end
+
+    subgraph AIServiceContainer[AI Service — Spring Boot / Python FastAPI]
+        Scoring[Scoring Engine]
+        LLMClient[Llm Client<br/>Pluggable]
+        Explanation[Explanation Generator]
+        Scoring --> LLMClient
+        Scoring --> Explanation
+    end
+
+    Postgres[(PostgreSQL<br/>Data)]
+    RedisDB[(Redis<br/>Cache/Queue)]
+    Ollama[(Ollama<br/>LLM local)]
+
+    APIClient -->|HTTPS / JSON| ApiLayer
+    ApiLayer --> Postgres
+    ApiLayer --> RedisDB
+    AppLayer -->|HTTP/REST| Scoring
+    LLMClient --> Ollama
 ```
 
 ---
@@ -108,28 +107,20 @@ External Integrations: GitHub API, Jira API, Slack API (Phase 2+)
 
 The backend follows Clean Architecture with strict layer dependency rules:
 
-```
-┌─────────────────────────────────────────────┐
-│            Presentation Layer               │
-│     (Controllers, DTOs, Validators)         │
-│                  │ depends on               │
-│  ┌──────────────▼──────────────────────┐   │
-│  │         Application Layer           │   │
-│  │  (Services, Use Cases, Interfaces)   │   │
-│  │                  │ depends on        │   │
-│  │  ┌──────────────▼──────────────┐   │   │
-│  │  │         Domain Layer          │   │   │
-│  │  │  (Entities, Value Objects,    │   │   │
-│  │  │   Domain Events, Enums)       │   │   │
-│  │  └───────────────────────────────┘   │   │
-│  └───────────────────────────────────────┘   │
-│                  ▲ implements                │
-│  ┌───────────────┴─────────────────────┐   │
-│  │       Infrastructure Layer           │   │
-│  │  (JPA Repos, Redis, AI Client,       │   │
-│  │   Email, Config, Security)           │   │
-│  └───────────────────────────────────────┘   │
-└─────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph CleanArch[Clean Architecture Layers]
+        direction TB
+        Presentation[Presentation Layer<br/>Controllers, DTOs, Validators]
+        Application[Application Layer<br/>Services, Use Cases, Interfaces]
+        Domain[Domain Layer<br/>Entities, Value Objects, Domain Events, Enums]
+        Infrastructure[Infrastructure Layer<br/>JPA Repos, Redis, AI Client, Email, Config, Security]
+    end
+
+    Presentation -->|depends on| Application
+    Application -->|depends on| Domain
+    Infrastructure -.->|implements interfaces| Application
+    Infrastructure -.->|implements entities| Domain
 ```
 
 **Dependency Rule**: Dependencies point inward only. Domain has zero external dependencies. Infrastructure implements interfaces defined in Application layer.
@@ -342,28 +333,18 @@ apps/backend/
 
 ### 3.2 Request Flow
 
-```
-Client Request
-    │
-    ▼
-[JwtAuthenticationFilter] ── validates JWT ──▶ [SecurityContext]
-    │
-    ▼
-[Controller] ── validates input ──▶ [Service]
-    │                                     │
-    │                              [Repository / AI Client / Redis]
-    │                                     │
-    │                                     ▼
-    │                              [Domain Entity]
-    │
-    ▼
-[ApiResponse<T>] ── serialized to JSON
-    │
-    ▼
-[AuditLogAspect] ── logs mutation ──▶ [Audit Log Table]
-    │
-    ▼
-Client Response
+```mermaid
+flowchart TD
+    A[Client Request] --> B[JwtAuthenticationFilter]
+    B -->|validates JWT| C[SecurityContext]
+    C --> D[Controller]
+    D -->|validates input| E[Service]
+    E --> F{Repository / AI Client / Redis}
+    F --> G[Domain Entity]
+    G --> H[ApiResponse]
+    H -->|serialized to JSON| I[AuditLogAspect]
+    I -->|logs mutation| J[Audit Log Table]
+    J --> K[Client Response]
 ```
 
 ### 3.3 Cross-Cutting Concerns
@@ -483,27 +464,19 @@ apps/frontend/
 
 ### 4.3 Authentication Flow (Frontend)
 
-```
-User submits login form
-    │
-    ▼
-POST /api/v1/auth/login ──▶ tokens (access in response, refresh in httpOnly cookie)
-    │
-    ▼
-Store access token in memory (Zustand)
-    │
-    ▼
-Redirect to dashboard
-    │
-    ▼
-API client attaches Authorization: Bearer <access_token> to all requests
-    │
-    ▼
-On 401 response ──▶ attempt refresh ──▶ POST /api/v1/auth/refresh
-    │                                              │
-    │                                         success? ── yes ──▶ retry original request
-    │                                              │
-    │                                         no ──▶ redirect to /login
+```mermaid
+flowchart TD
+    A[User submits login form] --> B[POST /api/v1/auth/login]
+    B --> C[tokens: access in response, refresh in httpOnly cookie]
+    C --> D[Store access token in memory - Zustand]
+    D --> E[Redirect to dashboard]
+    E --> F[API client attaches Authorization: Bearer token]
+    F --> G{API Request}
+    G -->|401 response| H[POST /api/v1/auth/refresh]
+    H --> I{Refresh success?}
+    I -->|yes| G
+    I -->|no| J[Redirect to /login]
+    G -->|200| K[Return response data]
 ```
 
 ---
@@ -558,31 +531,24 @@ The LLM provider is pluggable: Ollama for local dev, OpenAI/Anthropic for produc
 
 ### 7.1 Authentication Flow
 
-```
-┌─────────┐     1. Login (email, password)     ┌──────────────┐
-│  Client │ ──────────────────────────────────▶│  Auth        │
-│         │                                    │  Controller  │
-│         │     2. JWT Access + Refresh Token   │              │
-│         │◀────────────────────────────────── │              │
-│         │                                    └──────────────┘
-│         │
-│         │     3. API Request + Bearer Token
-│         │──────────────────────────────────▶ ┌──────────────┐
-│         │                                    │  JwtAuth     │
-│         │                                    │  Filter      │
-│         │                                    │  (validates) │
-│         │                                    └──────┬───────┘
-│         │                                           │
-│         │                                    ┌──────▼───────┐
-│         │                                    │  Security    │
-│         │                                    │  Context     │
-│         │                                    └──────┬───────┘
-│         │                                           │
-│         │     4. API Response                       │
-│         │◀────────────────────────────────── ┌──────▼───────┐
-│         │                                    │  Controller  │
-└─────────┘                                    │  (@PreAuth)  │
-                                               └──────────────┘
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AC as Auth Controller
+    participant JF as JwtAuth Filter
+    participant SC as Security Context
+    participant CO as Controller (@PreAuth)
+
+    Note over C,AC: Step 1 & 2 — Login
+    C->>AC: 1. Login (email, password)
+    AC-->>C: 2. JWT Access + Refresh Token
+
+    Note over C,CO: Step 3 & 4 — API Request
+    C->>JF: 3. API Request + Bearer Token
+    JF->>JF: validates token
+    JF->>SC: set SecurityContext
+    SC->>CO: 4. dispatch to controller
+    CO-->>C: 4. API Response
 ```
 
 ### 7.2 Authorization Matrix
@@ -605,52 +571,46 @@ The LLM provider is pluggable: Ollama for local dev, OpenAI/Anthropic for produc
 
 ### 8.1 Local Development (Docker Compose)
 
-```
-┌──────────────────────────────────────────────────┐
-│                  Docker Compose                   │
-│                                                   │
-│  ┌────────┐  ┌────────┐  ┌────────┐  ┌────────┐ │
-│  │frontend│  │backend │  │ai-svc  │  │ollama  │ │
-│  │ :3000  │  │ :8080  │  │ :8000  │  │ :11434 │ │
-│  └────────┘  └───┬────┘  └───┬────┘  └────────┘ │
-│                  │           │                    │
-│              ┌───┴───────┐                       │
-│              │postgresql │     ┌────────┐        │
-│              │  :5432    │     │ redis  │        │
-│              └───────────┘     │ :6379  │        │
-│                                └────────┘        │
-└──────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph DockerCompose[Docker Compose]
+        Frontend[frontend<br/>:3000]
+        Backend[backend<br/>:8080]
+        AIService[ai-svc<br/>:8000]
+        Ollama[ollama<br/>:11434]
+        Postgres[(postgresql<br/>:5432)]
+        Redis[(redis<br/>:6379)]
+    end
+
+    Frontend -->|API| Backend
+    Backend -->|JDBC| Postgres
+    Backend -->|TCP| Redis
+    Backend -->|HTTP| AIService
+    AIService -->|HTTP| Ollama
 ```
 
 ### 8.2 Production (Kubernetes)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Kubernetes Cluster                      │
-│                                                              │
-│  ┌─────────────────────────────────────────────┐            │
-│  │              Ingress Controller              │            │
-│  │         (TLS termination, routing)          │            │
-│  └──────────────┬──────────────┬───────────────┘            │
-│                 │              │                             │
-│  ┌──────────────▼──┐  ┌───────▼───────┐                    │
-│  │  Frontend       │  │  Backend      │                    │
-│  │  (Deployment)   │  │  (Deployment) │                    │
-│  │  2+ replicas    │  │  2+ replicas  │                    │
-│  └────────────────┘  └───────┬───────┘                    │
-│                               │                              │
-│  ┌────────────────────────────▼──────────┐                 │
-│  │           AI Service (Deployment)      │                 │
-│  │           1+ replicas (HPA scaled)     │                 │
-│  └────────────────────────────────────────┘                 │
-│                                                              │
-│  ┌─────────────┐  ┌─────────┐  ┌──────────┐  ┌──────────┐  │
-│  │ PostgreSQL  │  │  Redis  │  │  Ollama  │  │ SMTP     │  │
-│  │ (StatefulSet│  │(Stateful│  │(Deploy + │  │ Relay    │  │
-│  │ or managed) │  │ Set/    │  │ GPU node)│  │ (ext)    │  │
-│  │             │  │ managed)│  │          │  │          │  │
-│  └─────────────┘  └─────────┘  └──────────┘  └──────────┘  │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph K8s[Kubernetes Cluster]
+        Ingress[Ingress Controller<br/>TLS termination, routing]
+        FrontendDep[Frontend<br/>Deployment<br/>2+ replicas]
+        BackendDep[Backend<br/>Deployment<br/>2+ replicas]
+        AIDep[AI Service<br/>Deployment<br/>1+ replicas HPA scaled]
+        PostgresSS[(PostgreSQL<br/>StatefulSet / managed)]
+        RedisSS[(Redis<br/>StatefulSet / managed)]
+        OllamaDep[Ollama<br/>Deploy + GPU node)]
+        SMTPRelay[SMTP Relay<br/>external]
+    end
+
+    Ingress --> FrontendDep
+    Ingress --> BackendDep
+    BackendDep --> AIDep
+    BackendDep --> PostgresSS
+    BackendDep --> RedisSS
+    AIDep --> OllamaDep
+    BackendDep --> SMTPRelay
 ```
 
 ---

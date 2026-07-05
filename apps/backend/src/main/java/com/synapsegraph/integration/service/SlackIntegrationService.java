@@ -90,11 +90,23 @@ public class SlackIntegrationService {
                 return;
             }
 
-            String text = "*" + title + "*\n" + message;
+            Map<String, Object> payload = Map.of(
+                    "blocks", java.util.List.of(
+                            Map.of("type", "header",
+                                    "text", Map.of("type", "plain_text", "text", title)),
+                            Map.of("type", "section",
+                                    "text", Map.of("type", "mrkdwn", "text", message)),
+                            Map.of("type", "context",
+                                    "elements", java.util.List.of(
+                                            Map.of("type", "mrkdwn",
+                                                    "text", ":robot_face: Sent from *SynapseGraph*")))
+                    )
+            );
+
             restClient.post()
                     .uri(meta.webhookUrl())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of("text", text))
+                    .body(payload)
                     .retrieve()
                     .toBodilessEntity();
 

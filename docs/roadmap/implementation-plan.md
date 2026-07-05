@@ -477,20 +477,26 @@ getDeveloperSelfAnalytics(UUID developerId)
 
 ### 3.5 Sprint 7 Execution Order
 
-```
-Week 1 (Parallel Tracks):
-├── Track A (Notifications):
-│   ├── Day 1: SG-500 (entities + repos) + SG-501 (service + controller + DTOs)
-│   ├── Day 2: SG-503 (email service) + SG-504 (integrate triggers)
-│   └── Day 3: SG-505 (tests)
-├── Track B (Analytics):
-│   ├── Day 1: SG-506 (full TeamAnalyticsService)
-│   ├── Day 2: SG-507 (OrgAnalyticsService)
-│   └── Day 3: SG-508 (tests)
-└── Track C (Frontend):
-    ├── Day 4: SG-509 (bell icon) + SG-510 (list page)
-    ├── Day 5: SG-511 (preferences page) + SG-512 (team analytics page)
-    └── Day 6: SG-513 (org analytics page) + SG-514 (component tests)
+```mermaid
+gantt
+    title Week 1 — Parallel Tracks
+    dateFormat X
+    axisFormat Day %s
+
+    section Track A: Notifications
+    SG-500 entities + repos + SG-501 service + controller + DTOs :a1, 0, 1
+    SG-503 email service + SG-504 integrate triggers              :a2, after a1, 1
+    SG-505 tests                                                  :a3, after a2, 1
+
+    section Track B: Analytics
+    SG-506 full TeamAnalyticsService :b1, 0, 1
+    SG-507 OrgAnalyticsService       :b2, after b1, 1
+    SG-508 tests                     :b3, after b2, 1
+
+    section Track C: Frontend
+    SG-509 bell icon + SG-510 list page                              :c1, 3, 1
+    SG-511 preferences + SG-512 team analytics page                 :c2, after c1, 1
+    SG-513 org analytics page + SG-514 component tests               :c3, after c2, 1
 ```
 
 **Dependencies**:
@@ -662,12 +668,20 @@ ALTER TABLE tasks ADD COLUMN external_source VARCHAR(50) NULL;
 
 ### 4.7 Sprint 8 Execution Order
 
-```
-Day 1: SG-600 (GitHub backend: entity, OAuth, sync)
-Day 2: SG-601 (Jira backend: connect, sync, bidirectional)
-Day 3: SG-602 (Slack backend: webhook integration)
-Day 4: SG-604 (Frontend integration settings page)
-Day 5: SG-603 (Tests for all integrations)
+```mermaid
+gantt
+    title Sprint 8 — External Integrations
+    dateFormat X
+    axisFormat Day %s
+
+    section Backend
+    SG-600 GitHub backend: entity, OAuth, sync :d1, 0, 1
+    SG-601 Jira backend: connect, sync, bidirectional :d2, after d1, 1
+    SG-602 Slack backend: webhook integration :d3, after d2, 1
+
+    section Frontend & Tests
+    SG-604 Frontend integration settings page :d4, after d3, 1
+    SG-603 Tests for all integrations :d5, after d4, 1
 ```
 
 **Dependencies**:

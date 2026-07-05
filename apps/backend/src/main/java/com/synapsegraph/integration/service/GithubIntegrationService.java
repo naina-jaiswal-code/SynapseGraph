@@ -14,6 +14,13 @@ import com.synapsegraph.integration.dto.GithubConnectRequest;
 import com.synapsegraph.integration.dto.GithubSyncResponse;
 import com.synapsegraph.integration.dto.IntegrationResponse;
 import com.synapsegraph.integration.repository.IntegrationRepository;
+import com.synapsegraph.profile.domain.DeveloperSkill;
+import com.synapsegraph.profile.domain.ProficiencyLevel;
+import com.synapsegraph.profile.domain.Profile;
+import com.synapsegraph.profile.domain.Skill;
+import com.synapsegraph.profile.repository.DeveloperSkillRepository;
+import com.synapsegraph.profile.repository.ProfileRepository;
+import com.synapsegraph.profile.repository.SkillRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,6 +70,9 @@ public class GithubIntegrationService {
 
     private final IntegrationRepository integrationRepository;
     private final UserRepository userRepository;
+    private final SkillRepository skillRepository;
+    private final DeveloperSkillRepository developerSkillRepository;
+    private final ProfileRepository profileRepository;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
 
@@ -71,11 +81,17 @@ public class GithubIntegrationService {
 
     public GithubIntegrationService(IntegrationRepository integrationRepository,
                                      UserRepository userRepository,
+                                     SkillRepository skillRepository,
+                                     DeveloperSkillRepository developerSkillRepository,
+                                     ProfileRepository profileRepository,
                                      ObjectMapper objectMapper,
                                      @Value("${integration.github.client-id:}") String githubClientId,
                                      @Value("${integration.github.client-secret:}") String githubClientSecret) {
         this.integrationRepository = integrationRepository;
         this.userRepository = userRepository;
+        this.skillRepository = skillRepository;
+        this.developerSkillRepository = developerSkillRepository;
+        this.profileRepository = profileRepository;
         this.objectMapper = objectMapper;
         this.githubClientId = githubClientId;
         this.githubClientSecret = githubClientSecret;
@@ -178,18 +194,129 @@ public class GithubIntegrationService {
             }
         }
 
+        List<String> importedSkills = new ArrayList<>();
+        Profile profile = profileRepository.findByUserId(userId).orElse(null);
+        if (profile != null && !suggestedSkills.isEmpty()) {
+            Set<String> existingSkillNames = new java.util.HashSet<>();
+            if (profile.getDeveloperSkills() != null) {
+                for (DeveloperSkill ds : profile.getDeveloperSkills()) {
+                    existingSkillNames.add(ds.getSkill().getName().toLowerCase());
+                }
+            }
+
+            for (String skillName : suggestedSkills) {
+                if (existingSkillNames.contains(skillName.toLowerCase())) continue;
+
+                Skill skill = skillRepository.findByNameIgnoreCase(skillName).orElse(null);
+                if (skill == null) continue;
+
+                boolean alreadyHas = developerSkillRepository
+                        .findByProfileIdAndSkillId(profile.getId(), skill.getId())
+                        .isPresent();
+                if (alreadyHas) continue;
+
+                DeveloperSkill ds = DeveloperSkill.builder()
+                        .profile(profile)
+                        .skill(skill)
+                        .proficiency(ProficiencyLevel.INTERMEDIATE)
+                        .build();
+                developerSkillRepository.save(ds);
+                importedSkills.add(skillName);
+            }
+
+            if (!importedSkills.isEmpty()) {
+                log.info("Auto-imported {} skills from GitHub for user {}: {}",
+                        importedSkills.size(), userId, importedSkills);
+            }
+        }
+
         integration.setLastSyncedAt(Instant.now());
         integrationRepository.save(integration);
 
         int reposCount = repos != null ? repos.length : 0;
-        log.info("GitHub sync completed for user {}: {} repos, {} languages, {} skills",
-                userId, reposCount, languages.size(), suggestedSkills.size());
+        log.info("GitHub sync completed for user {}: {} repos, {} languages, {} skills ({} imported)",
+                userId, reposCount, languages.size(), suggestedSkills.size(), importedSkills.size());
 
         return new GithubSyncResponse(
                 reposCount,
                 new ArrayList<>(languages),
-                new ArrayList<>(suggestedSkills)
+                new ArrayList<>(suggestedSkills),
+                importedSkills
         );
+    }
+
+    public String createIssue(UUID userId, String repoFullName, String title, String description) {
+        log.info("Creating GitHub issue for user {} in repo {}", userId, repoFullName);
+
+        Integration integration = integrationRepository
+                .findByUserIdAndProvider(userId, IntegrationProvider.GITHUB)
+                .orElseThrow(() -> new EntityNotFoundException("GitHub integration", userId));
+
+        if (!integration.isConnected()) {
+            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "GitHub integration is not connected");
+        }
+
+        String accessToken = integration.getAccessToken();
+
+        String body = description != null ? description : title;
+        if (body.length() > 65536) {
+            body = body.substring(0, 65536);
+        }
+
+        try {
+            Map<String, Object> issueBody = Map.of(
+                    "title", title,
+                    "body", body + "\n\n---\n_Created by SynapseGraph_",
+                    "labels", java.util.List.of("synapsegraph")
+            );
+
+            GithubIssueResponse response = restClient.post()
+                    .uri(GITHUB_API_BASE + "/repos/" + repoFullName + "/issues")
+                    .header("Authorization", "Bearer " + accessToken)
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(issueBody)
+                    .retrieve()
+                    .body(GithubIssueResponse.class);
+
+            if (response != null && response.number() > 0) {
+                String issueRef = repoFullName.split("/")[1] + "#" + response.number();
+                log.info("GitHub issue created for user {}: {} (#{})",
+                        userId, repoFullName, response.number());
+                return issueRef;
+            }
+        } catch (Exception e) {
+            log.error("Failed to create GitHub issue for user {}: {}", userId, e.getMessage());
+            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "Failed to create GitHub issue", e);
+        }
+
+        return null;
+    }
+
+    public List<GithubRepoSummary> getUserRepos(UUID userId) {
+        Integration integration = integrationRepository
+                .findByUserIdAndProvider(userId, IntegrationProvider.GITHUB)
+                .orElseThrow(() -> new EntityNotFoundException("GitHub integration", userId));
+
+        if (!integration.isConnected()) {
+            throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION,
+                    "GitHub integration is not connected");
+        }
+
+        GithubRepo[] repos = restClient.get()
+                .uri(GITHUB_API_BASE + "/user/repos?sort=updated&per_page=50&type=owner")
+                .header("Authorization", "Bearer " + integration.getAccessToken())
+                .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                .retrieve()
+                .body(GithubRepo[].class);
+
+        if (repos == null) return List.of();
+
+        return java.util.Arrays.stream(repos)
+                .map(r -> new GithubRepoSummary(r.fullName(), r.name(), r.language()))
+                .toList();
     }
 
     public void disconnect(UUID userId) {
@@ -234,6 +361,15 @@ public class GithubIntegrationService {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record GithubRepo(@JsonProperty("name") String name,
+                     @JsonProperty("full_name") String fullName,
                      @JsonProperty("language") String language) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record GithubIssueResponse(@JsonProperty("number") int number,
+                                @JsonProperty("html_url") String htmlUrl) {
+    }
+
+    public record GithubRepoSummary(String fullName, String name, String language) {
     }
 }

@@ -54,7 +54,7 @@ class TaskServiceTest {
             UUID managerId = UUID.randomUUID();
             TaskRequest request = new TaskRequest(
                 "Build tracing", "Description", "Backend",
-                "HIGH", null, null, 45, List.of()
+                "HIGH", null, null, 45, List.of(), null
             );
             when(taskRepository.save(any(Task.class))).thenAnswer(inv -> {
                 Task task = inv.getArgument(0);

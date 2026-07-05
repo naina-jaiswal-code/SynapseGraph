@@ -5,6 +5,7 @@ import com.synapsegraph.common.exception.BusinessException;
 import com.synapsegraph.common.exception.EntityNotFoundException;
 import com.synapsegraph.common.exception.ErrorCode;
 import com.synapsegraph.identity.repository.UserRepository;
+import com.synapsegraph.integration.service.SlackIntegrationService;
 import com.synapsegraph.notification.domain.Notification;
 import com.synapsegraph.notification.domain.NotificationPreference;
 import com.synapsegraph.notification.domain.NotificationType;
@@ -37,15 +38,18 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
     private final EmailNotificationService emailNotificationService;
+    private final SlackIntegrationService slackIntegrationService;
     private final UserRepository userRepository;
 
     public NotificationService(NotificationRepository notificationRepository,
                                NotificationPreferenceRepository preferenceRepository,
                                @Lazy EmailNotificationService emailNotificationService,
+                               @Lazy SlackIntegrationService slackIntegrationService,
                                UserRepository userRepository) {
         this.notificationRepository = notificationRepository;
         this.preferenceRepository = preferenceRepository;
         this.emailNotificationService = emailNotificationService;
+        this.slackIntegrationService = slackIntegrationService;
         this.userRepository = userRepository;
     }
 
@@ -78,6 +82,12 @@ public class NotificationService {
                 } catch (Exception e) {
                     log.warn("Failed to send email notification to user {}: {}", userId, e.getMessage());
                 }
+            }
+
+            try {
+                slackIntegrationService.sendNotification(userId, title, message);
+            } catch (Exception e) {
+                log.warn("Failed to send Slack notification to user {}: {}", userId, e.getMessage());
             }
         } catch (Exception e) {
             log.error("Failed to create notification for user {}: {}", userId, e.getMessage(), e);

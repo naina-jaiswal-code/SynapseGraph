@@ -71,26 +71,24 @@ docker compose ps
 
 ### 3.1 Service Architecture
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                   docker compose                        │
-│                                                         │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
-│  │ frontend │  │ backend  │  │ ai-service│  │ollama  │  │
-│  │ :3000    │  │ :8080    │  │ :8000     │  │ :11434 │  │
-│  │          │  │          │  │           │  │        │  │
-│  └──────────┘  └────┬─────┘  └─────┬─────┘  └────────┘  │
-│                     │              │                     │
-│                ┌────┴────┐   ┌─────┴──────┐              │
-│                │postgres │   │   redis    │              │
-│                │ :5432   │   │   :6379    │              │
-│                └─────────┘   └────────────┘              │
-│                                                         │
-│                ┌──────────┐                              │
-│                │ mailhog  │  (email testing)             │
-│                │ :8025    │                              │
-│                └──────────┘                              │
-└─────────────────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph DockerCompose[docker compose]
+        Frontend[frontend<br/>:3000]
+        Backend[backend<br/>:8080]
+        AIService[ai-service<br/>:8000]
+        Ollama[ollama<br/>:11434]
+        Postgres[(postgresql<br/>:5432)]
+        Redis[(redis<br/>:6379)]
+        Mailhog[mailhog<br/>:8025<br/>email testing]
+    end
+
+    Frontend --> Backend
+    Backend --> Postgres
+    Backend --> Redis
+    Backend --> AIService
+    AIService --> Ollama
+    Backend --> Mailhog
 ```
 
 ### 3.2 docker-compose.yml

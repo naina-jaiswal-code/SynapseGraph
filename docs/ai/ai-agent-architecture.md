@@ -16,21 +16,13 @@ The AI Recommendation Engine is the intelligence core of SynapseGraph. It takes 
 
 The engine uses a **hybrid architecture**: deterministic scoring algorithms for quantitative dimensions combined with LLM-based reasoning for qualitative assessment and natural-language explanation generation.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    AI Recommendation Engine                  │
-│                                                             │
-│  ┌──────────┐    ┌──────────────┐    ┌──────────────────┐  │
-│  │  Scoring │───▶│  Explanation  │───▶│  Result Builder  │  │
-│  │  Engine  │    │  Generator    │    │                  │  │
-│  └────┬─────┘    └──────┬───────┘    └────────┬─────────┘  │
-│       │                  │                     │            │
-│  ┌────▼─────────┐  ┌────▼──────┐         ┌────▼─────┐      │
-│  │  Dimension   │  │  LLM      │         │ Response  │      │
-│  │  Scorers     │  │  Client    │         │           │      │
-│  │  (x6)        │  │ (Pluggable)│         │           │      │
-│  └──────────────┘  └───────────┘         └──────────┘      │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+graph LR
+    Scoring[Scoring Engine] --> Explanation[Explanation Generator]
+    Explanation --> ResultBuilder[Result Builder]
+    Scoring --> DimensionScorers[Dimension Scorers x6]
+    Explanation --> LLMClient[Llm Client<br/>Pluggable]
+    ResultBuilder --> Response[Response]
 ```
 
 ---
@@ -280,30 +272,29 @@ Output as structured JSON with categories and specific skills.
 
 The AI service will support a tool-based agent architecture for advanced features:
 
-```
-┌─────────────────────────────────────────────┐
-│               AI Agent                       │
-│                                              │
-│  ┌──────────────────────────────────────┐  │
-│  │            Agent Loop                 │  │
-│  │                                       │  │
-│  │  1. Receive user query                │  │
-│  │  2. Decide which tools to call        │  │
-│  │  3. Execute tools in sequence         │  │
-│  │  4. Synthesize results                │  │
-│  │  5. Return response                   │  │
-│  └──────────────────────────────────────┘  │
-│                                              │
-│  Available Tools:                            │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐    │
-│  │SearchDev │ │GetProfile│ │GetTasks  │    │
-│  │  opers   │ │         │ │          │    │
-│  └──────────┘ └──────────┘ └──────────┘    │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐    │
-│  │GetSkills│ │GetAssign │ │GetAnalyt │    │
-│  │         │ │  ments   │ │   ics    │    │
-│  └──────────┘ └──────────┘ └──────────┘    │
-└─────────────────────────────────────────────┘
+```mermaid
+graph TB
+    subgraph Agent[AI Agent]
+        AgentLoop[Agent Loop<br/>1. Receive user query<br/>2. Decide which tools to call<br/>3. Execute tools in sequence<br/>4. Synthesize results<br/>5. Return response]
+    end
+
+    subgraph Tools[Available Tools]
+        SearchDev[search_developers]
+        GetProfile[get_profile]
+        GetTasks[get_tasks]
+        GetSkills[get_skills_taxonomy]
+        GetAssign[get_assignments]
+        GetAnalyt[get_analytics]
+        CreateRec[create_recommendation]
+    end
+
+    AgentLoop --> SearchDev
+    AgentLoop --> GetProfile
+    AgentLoop --> GetTasks
+    AgentLoop --> GetSkills
+    AgentLoop --> GetAssign
+    AgentLoop --> GetAnalyt
+    AgentLoop --> CreateRec
 ```
 
 **Agent Tools**:
@@ -324,58 +315,44 @@ The AI service will support a tool-based agent architecture for advanced feature
 
 ### 4.1 Request Flow
 
-```
-Backend: Task created or manual refresh
-    │
-    ▼
-Backend: Publish recommendation job to queue (Redis)
-    │
-    ▼
-AI Service: Picks up job from queue
-    │
-    ▼
-AI Service: Fetches candidate pool from Backend API
-    │  (all developers with at least 1 matching skill, not unavailable)
-    ▼
-AI Service: For each candidate:
-    │  ├── Fetch full profile from Backend
-    │  ├── Compute 6 dimension scores
-    │  ├── Compute composite score
-    │  └── Determine confidence
-    ▼
-AI Service: Rank candidates by composite score
-    │
-    ▼
-AI Service: For top-N candidates:
-    │  ├── Call LLM for explanation (batch or individual)
-    │  └── Parse LLM JSON response
-    ▼
-AI Service: Build recommendation response
-    │  (ranked list with scores + explanations)
-    ▼
-AI Service: POST recommendations to Backend API
-    │
-    ▼
-Backend: Store recommendations in PostgreSQL
-    │
-    ▼
-Backend: Send notification to manager (in-app + email)
+```mermaid
+flowchart TD
+    A[Backend: Task created or manual refresh] --> B[Backend: Publish recommendation job to queue - Redis]
+    B --> C[AI Service: Picks up job from queue]
+    C --> D[AI Service: Fetches candidate pool from Backend API<br/>all developers with at least 1 matching skill, not unavailable]
+    D --> E[AI Service: For each candidate]
+    E --> E1[Fetch full profile from Backend]
+    E --> E2[Compute 6 dimension scores]
+    E --> E3[Compute composite score]
+    E --> E4[Determine confidence]
+    E1 & E2 & E3 & E4 --> F[AI Service: Rank candidates by composite score]
+    F --> G[AI Service: For top-N candidates]
+    G --> G1[Call LLM for explanation - batch or individual]
+    G1 --> G2[Parse LLM JSON response]
+    G2 --> H[AI Service: Build recommendation response<br/>ranked list with scores + explanations]
+    H --> I[AI Service: POST recommendations to Backend API]
+    I --> J[Backend: Store recommendations in PostgreSQL]
+    J --> K[Backend: Send notification to manager - in-app + email]
 ```
 
 ### 4.2 Async Job Processing
 
-```
-┌──────────────────────────────────────────────────┐
-│                   Redis Queue                     │
-│                                                   │
-│  LPUSH recommendation:tasks {job_id, task_id}    │
-│                                                   │
-│  AI Service Worker:                               │
-│    BRPOP recommendation:tasks                     │
-│    → Process job                                   │
-│    → Update job status (PROCESSING, DONE, FAILED) │
-│    → Retry on failure (max 3, exponential backoff) │
-└──────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph RedisQueue[Redis Queue]
+        LPUSH[LPUSH recommendation:tasks<br/>{job_id, task_id}]
+    end
+
+    subgraph Worker[AI Service Worker]
+        BRPOP[BRPOP recommendation:tasks] --> Process[Process job]
+        Process --> Update[Update job status<br/>PROCESSING, DONE, FAILED]
+        Update --> Retry{Failed?}
+        Retry -->|yes, max 3| Backoff[Retry with exponential backoff]
+        Backoff --> BRPOP
+        Retry -->|no| Done[Job complete]
+    end
+
+    LPUSH --> BRPOP
 ```
 
 ### 4.3 Caching Strategy
@@ -614,21 +591,12 @@ Retry:
 
 ### 8.1 Feedback Collection
 
-```
-Manager views recommendation
-    │
-    ├── ACCEPTS (assigns to recommended developer)
-    │     → Feedback: ACCEPTED
-    │     → Stored with recommendation snapshot
-    │
-    ├── REJECTS (assigns to different developer)
-    │     → Feedback: OVERRIDDEN
-    │     → Override target developer ID stored
-    │     → Reason (optional)
-    │
-    └── EXPLICITLY REJECTS (no assignment made)
-          → Feedback: REJECTED
-          → Reason (optional)
+```mermaid
+flowchart TD
+    A[Manager views recommendation] --> B{Action}
+    B -->|Accepts - assigns to recommended developer| C[Feedback: ACCEPTED<br/>Stored with recommendation snapshot]
+    B -->|Rejects - assigns to different developer| D[Feedback: OVERRIDDEN<br/>Override target developer ID stored<br/>Reason optional]
+    B -->|Explicitly rejects - no assignment made| E[Feedback: REJECTED<br/>Reason optional]
 ```
 
 ### 8.2 Feedback Metrics

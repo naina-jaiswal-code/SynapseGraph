@@ -13,34 +13,23 @@
 
 ## 1. Pipeline Overview
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                        Push to PR / Main                         │
-│                                                                  │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────────────┐  │
-│  │ Backend   │  │ Frontend │  │AI Service│  │ Integration    │  │
-│  │ CI       │  │ CI       │  │ CI       │  │ Test           │  │
-│  │          │  │          │  │          │  │                │  │
-│  │ 1. Lint  │  │ 1. Lint  │  │ 1. Lint  │  │ 1. Start       │  │
-│  │ 2. Test  │  │ 2. Test  │  │ 2. Test  │  │    Docker      │  │
-│  │ 3. Build │  │ 3. Build │  │ 3. Build │  │    Compose     │  │
-│  │ 4. Scan  │  │ 4. Scan  │  │          │  │ 2. Run API     │  │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  │    tests        │  │
-│       │              │              │       └───────┬────────┘  │
-│       └──────────────┴──────────────┴───────────────┘           │
-│                              │ all pass                          │
-│                              ▼                                   │
-│                    ┌─────────────────┐                          │
-│                    │  Build & Push    │                          │
-│                    │  Docker Images   │                          │
-│                    └────────┬────────┘                          │
-│                             │ main branch only                   │
-│                             ▼                                    │
-│                    ┌─────────────────┐                          │
-│                    │   Deploy         │                          │
-│                    │ (future: K8s)    │                          │
-│                    └─────────────────┘                          │
-└──────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Trigger[Push to PR / Main]
+
+    subgraph CI[CI Jobs]
+        BackendCI[Backend CI<br/>1. Lint 2. Test 3. Build 4. Scan]
+        FrontendCI[Frontend CI<br/>1. Lint 2. Test 3. Build 4. Scan]
+        AIServiceCI[AI Service CI<br/>1. Lint 2. Test 3. Build]
+        IntegrationTest[Integration Test<br/>1. Start Docker Compose 2. Run API tests]
+    end
+
+    Trigger --> BackendCI & FrontendCI & AIServiceCI & IntegrationTest
+
+    BackendCI & FrontendCI & AIServiceCI & IntegrationTest --> Check{all pass?}
+    Check -->|yes| DockerBuild[Build & Push Docker Images]
+    DockerBuild --> DeployCheck{main branch?}
+    DeployCheck -->|yes| Deploy[Deploy - future: K8s]
 ```
 
 ---

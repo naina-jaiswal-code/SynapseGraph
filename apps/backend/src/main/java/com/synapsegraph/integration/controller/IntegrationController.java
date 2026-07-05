@@ -9,6 +9,7 @@ import com.synapsegraph.integration.dto.JiraConnectRequest;
 import com.synapsegraph.integration.dto.JiraSyncResponse;
 import com.synapsegraph.integration.dto.SlackConnectRequest;
 import com.synapsegraph.integration.service.GithubIntegrationService;
+import com.synapsegraph.integration.service.GithubIntegrationService.GithubRepoSummary;
 import com.synapsegraph.integration.service.JiraIntegrationService;
 import com.synapsegraph.integration.service.SlackIntegrationService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -70,6 +71,27 @@ public class IntegrationController {
         return ApiResponse.success(githubService.sync(principal.getId()));
     }
 
+    @GetMapping("/github/repos")
+    @PreAuthorize("hasRole('DEVELOPER')")
+    public ApiResponse<List<GithubRepoSummary>> getGithubRepos(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ApiResponse.success(githubService.getUserRepos(principal.getId()));
+    }
+
+    @PostMapping("/github/issues")
+    @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
+    public ApiResponse<String> createGithubIssue(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestBody CreateGithubIssueRequest request) {
+        String issueRef = githubService.createIssue(
+                principal.getId(),
+                request.repoFullName(),
+                request.title(),
+                request.description()
+        );
+        return ApiResponse.success(issueRef);
+    }
+
     @PostMapping("/jira/connect")
     @PreAuthorize("hasAnyRole('MANAGER','ADMIN')")
     public ApiResponse<IntegrationResponse> connectJira(
@@ -105,5 +127,12 @@ public class IntegrationController {
     public ApiResponse<Void> disconnectSlack(@AuthenticationPrincipal UserPrincipal principal) {
         slackService.disconnect(principal.getId());
         return ApiResponse.success(null);
+    }
+
+    public record CreateGithubIssueRequest(
+            String repoFullName,
+            String title,
+            String description
+    ) {
     }
 }

@@ -28,6 +28,8 @@ public record TaskRequest(
         Integer estimatedDurationDays,
 
         @Valid
-        List<TaskRequirementRequest> requirements
+        List<TaskRequirementRequest> requirements,
+
+        String githubRepoFullName
 ) {
 }

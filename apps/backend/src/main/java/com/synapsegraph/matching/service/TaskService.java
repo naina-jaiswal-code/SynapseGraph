@@ -5,6 +5,10 @@ import com.synapsegraph.common.exception.BusinessException;
 import com.synapsegraph.common.exception.EntityNotFoundException;
 import com.synapsegraph.common.exception.ErrorCode;
 import com.synapsegraph.identity.repository.UserRepository;
+import com.synapsegraph.integration.repository.IntegrationRepository;
+import com.synapsegraph.integration.domain.Integration;
+import com.synapsegraph.integration.domain.IntegrationProvider;
+import com.synapsegraph.integration.service.GithubIntegrationService;
 import com.synapsegraph.matching.domain.Task;
 import com.synapsegraph.matching.domain.TaskComplexity;
 import com.synapsegraph.matching.domain.TaskRequirement;
@@ -20,6 +24,7 @@ import com.synapsegraph.profile.domain.Skill;
 import com.synapsegraph.profile.repository.SkillRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,15 +43,21 @@ public class TaskService {
     private final TaskRequirementRepository taskRequirementRepository;
     private final SkillRepository skillRepository;
     private final UserRepository userRepository;
+    private final GithubIntegrationService githubService;
+    private final IntegrationRepository integrationRepository;
 
     public TaskService(TaskRepository taskRepository,
                        TaskRequirementRepository taskRequirementRepository,
                        SkillRepository skillRepository,
-                       UserRepository userRepository) {
+                       UserRepository userRepository,
+                       @Lazy GithubIntegrationService githubService,
+                       IntegrationRepository integrationRepository) {
         this.taskRepository = taskRepository;
         this.taskRequirementRepository = taskRequirementRepository;
         this.skillRepository = skillRepository;
         this.userRepository = userRepository;
+        this.githubService = githubService;
+        this.integrationRepository = integrationRepository;
     }
 
     public TaskResponse createTask(UUID managerId, TaskRequest request) {
@@ -64,6 +75,30 @@ public class TaskService {
         task = taskRepository.save(task);
         log.info("Task {} created by manager {}", task.getId(), managerId);
         addRequirements(task, request.requirements());
+
+        if (request.githubRepoFullName() != null && !request.githubRepoFullName().isBlank()) {
+            try {
+                boolean hasGithub = integrationRepository
+                        .findByUserIdAndProvider(managerId, IntegrationProvider.GITHUB)
+                        .map(Integration::isConnected)
+                        .orElse(false);
+                if (hasGithub) {
+                    String issueRef = githubService.createIssue(
+                            managerId, request.githubRepoFullName(),
+                            task.getTitle(), task.getDescription()
+                    );
+                    if (issueRef != null) {
+                        task.setExternalRef(issueRef);
+                        task.setExternalSource("GITHUB");
+                        taskRepository.save(task);
+                        log.info("GitHub issue created for task {}: {}", task.getId(), issueRef);
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to create GitHub issue for task {}: {}", task.getId(), e.getMessage());
+            }
+        }
+
         return toResponse(task);
     }
 
