@@ -19,21 +19,21 @@ jobs:
         run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
       - name: Wait for ollama-puller to finish pulling the model
         run: |
-          timeout 300 bash -c '
-            while [ -z "$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)" ] || \
-                  [ "$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)" = "running" ]; do
-              echo "ollama-puller status: $(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null || echo 'not yet created')"
+          timeout 300 bash -c "
+            while [ -z \"\$(docker inspect -f '{{.State.Status}}' sg-ollama-puller 2>/dev/null)\" ] || \
+                  [ \"\$(docker inspect -f '{{.State.Status}}' sg-ollama-puller 2>/dev/null)\" = \"running\" ]; do
+              echo \"ollama-puller status: \$(docker inspect -f '{{.State.Status}}' sg-ollama-puller 2>/dev/null || echo 'not yet created')\"
               sleep 5
             done
-            STATUS=$(docker inspect -f "{{.State.Status}}" sg-ollama-puller 2>/dev/null)
-            EXIT=$(docker inspect -f "{{.State.ExitCode}}" sg-ollama-puller 2>/dev/null)
-            echo "ollama-puller final status=$STATUS exit=$EXIT"
-            if [ "$STATUS" != "exited" ] || [ "$EXIT" != "0" ]; then
-              echo "::error::ollama-puller did not complete successfully"
+            STATUS=\$(docker inspect -f '{{.State.Status}}' sg-ollama-puller 2>/dev/null)
+            EXIT=\$(docker inspect -f '{{.State.ExitCode}}' sg-ollama-puller 2>/dev/null)
+            echo \"ollama-puller final status=\$STATUS exit=\$EXIT\"
+            if [ \"\$STATUS\" != \"exited\" ] || [ \"\$EXIT\" != \"0\" ]; then
+              echo \"::error::ollama-puller did not complete successfully\"
               docker logs sg-ollama-puller || true
               exit 1
             fi
-          '
+          "
       - name: Wait for backend health
         run: |
           timeout 180 bash -c 'while ! curl -sf http://localhost:8080/actuator/health; do sleep 2; done'
