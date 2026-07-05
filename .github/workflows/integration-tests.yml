@@ -39,7 +39,7 @@ jobs:
           timeout 300 bash -c 'while ! curl -sf http://localhost:8080/actuator/health; do sleep 2; done'
       - name: Wait for AI service health
         run: |
-          timeout 120 bash -c 'while ! curl -sf http://localhost:8000/actuator/health; do sleep 2; done'
+          timeout 300 bash -c 'while ! curl -sf http://localhost:8000/actuator/health; do sleep 2; done'
       - name: Run API smoke tests
         run: |
           curl -sf http://localhost:8080/actuator/health | grep -q "UP"
