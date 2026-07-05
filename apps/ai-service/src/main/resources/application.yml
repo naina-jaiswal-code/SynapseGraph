@@ -17,6 +17,16 @@ ai:
     base-url: ${OLLAMA_BASE_URL:http://ollama:11434}
     model: ${OLLAMA_MODEL:qwen2.5:14b}
     timeout: 30s
+  openai:
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-4o}
+    timeout: 60s
+  anthropic:
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-4-20250514}
+    timeout: 60s
   backend:
     api-url: ${BACKEND_API_URL:http://localhost:8080/api/v1}
 
