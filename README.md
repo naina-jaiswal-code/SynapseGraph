@@ -1,5 +1,25 @@
 # SynapseGraph
 
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/demo/Home.jpg">
+        <img src="docs/demo/Home.jpg" alt="Home" width="250">
+      </a>
+    </td>
+    <td align="center">
+      <a href="docs/demo/Task%20AI%20recommendation.jpg">
+        <img src="docs/demo/Task%20AI%20recommendation.jpg" alt="Task AI recommendation" width="250">
+      </a>
+    </td>
+    <td align="center">
+      <a href="docs/demo/AI%20recomendation.jpg">
+        <img src="docs/demo/AI%20recomendation.jpg" alt="AI recommendation" width="250">
+      </a>
+    </td>
+  </tr>
+</table>
+
 ## AI-Powered Engineering Talent Intelligence Platform
 
 **Match the right developer to the right task — every time.**

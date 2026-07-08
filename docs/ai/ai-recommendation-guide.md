@@ -1,5 +1,26 @@
 # SynapseGraph AI — How It Works
 
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="docs/demo/Home.jpg">
+        <img src="docs/demo/Home.jpg" alt="Home" width="250">
+      </a>
+    </td>
+    <td align="center">
+      <a href="docs/demo/Task%20AI%20recommendation.jpg">
+        <img src="docs/demo/Task%20AI%20recommendation.jpg" alt="Task AI recommendation" width="250">
+      </a>
+    </td>
+    <td align="center">
+      <a href="docs/demo/AI%20recomendation.jpg">
+        <img src="docs/demo/AI%20recomendation.jpg" alt="AI recommendation" width="250">
+      </a>
+    </td>
+  </tr>
+</table>
+
 ## Overview
 
 SynapseGraph uses a **hybrid AI architecture** to match developers to engineering tasks. It combines deterministic rule-based scoring with machine learning (GBDT) and large language model (LLM) explanations to produce transparent, explainable developer recommendations.
